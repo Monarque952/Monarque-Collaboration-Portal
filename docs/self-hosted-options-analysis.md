@@ -1,160 +1,109 @@
-# Analyse des options auto-hébergées
+# Analyse des options d’infrastructure — décision finale
 
 ## Question
 
-Peut-on éviter de construire toutes les briques techniques nous-mêmes tout en hébergeant le portail sur notre propre VPS ?
+Peut-on éviter de construire toutes les briques techniques nous-mêmes, ne pas payer de nouvel abonnement au départ, héberger l’application sur notre VPS et ne pas stocker les données candidates sur ce VPS ?
 
-## Réponse
+## Décision
 
-Oui. La meilleure approche consiste à utiliser un backend-as-a-service open source auto-hébergé, puis à construire uniquement l’interface et les règles métier propres à MonarQue Group.
+Oui, mais la contrainte de stockage change l’architecture.
 
-## Option 1 — Supabase self-hosted
+Pour la V1, MonarQue Group retient une architecture propriétaire légère :
 
-### Ce que Supabase fournit
+- Next.js et TypeScript pour le portail ;
+- NestJS et TypeScript pour l’API ;
+- Google Sheets privé pour les données structurées ;
+- Google Drive privé pour les documents ;
+- Docker Compose, Caddy et HTTPS sur le VPS ;
+- SMTP existant pour les e-mails ;
+- Telegram facultatif pour les notifications secondaires.
 
-- PostgreSQL ;
-- authentification ;
-- magic links et OTP ;
-- Row Level Security ;
-- stockage de fichiers ;
-- API REST générée ;
-- Realtime ;
-- Edge Functions ;
-- dashboard Studio.
+Le VPS ne contient pas les dossiers candidats. Il contient seulement le code, les conteneurs, les secrets techniques, les fichiers statiques nécessaires et des journaux dépourvus de données personnelles.
 
-### Avantages
+## Pourquoi cette option est retenue
 
-- modèle relationnel adapté aux candidatures, évaluations, statuts et journaux d’audit ;
-- PostgreSQL facilite la recherche, les filtres, les rapports et les relations ;
-- Row Level Security permet de faire appliquer les permissions au niveau de la base ;
-- Docker Compose simplifie l’installation ;
-- migration possible vers Supabase Cloud ou PostgreSQL classique.
+- elle respecte le refus de stocker les dossiers candidats sur le VPS ;
+- elle évite Firebase, Supabase et les autres BaaS ;
+- elle évite de construire immédiatement un système de stockage documentaire complet ;
+- elle utilise le compte Google dédié déjà choisi pour l’expérimentation interne ;
+- elle permet de commencer sans nouvel abonnement, sous réserve des services déjà disponibles ;
+- elle garde une séparation claire entre le domaine métier et le stockage ;
+- elle permet de remplacer Google Sheets plus tard par PostgreSQL sans réécrire toute l’application si le contrat StoragePort est respecté.
 
-### Contraintes
+## Organisation Google V1
 
-- minimum officiel recommandé pour un petit environnement : 4 Go de RAM, 2 CPU et 40 Go SSD ;
-- recommandation de production : 8 Go de RAM, 4 CPU et 80 Go SSD ;
-- sauvegardes, mises à jour, surveillance et sécurisation restent à la charge de MonarQue Group ;
-- certaines fonctions de la version managée ne sont pas disponibles en auto-hébergement ;
-- HTTPS, reverse proxy et rotation des secrets doivent être configurés correctement.
+Le compte Google dédié doit posséder un dossier privé racine, par exemple :
 
-## Option 2 — Appwrite self-hosted
+- MonarQue Collaboration Portal/
+  - Applications/
+  - Documents/
+  - Évaluations/
+  - Messages/
+  - Exports/
+  - Archives/
 
-### Ce qu’Appwrite fournit
+Les noms de fichiers et dossiers doivent utiliser une référence technique de candidat, par exemple MC-2026-000001, plutôt que des informations personnelles lorsque cela est possible.
 
-- authentification ;
-- base de données ;
-- stockage ;
-- fonctions ;
-- messagerie ;
-- temps réel ;
-- APIs et SDK ;
-- console d’administration.
+Le classeur privé contient au minimum les onglets :
 
-### Avantages
+- applications ;
+- candidate_contacts ;
+- application_events ;
+- assessment_records ;
+- messages ;
+- settings.
 
-- expérience plus intégrée pour démarrer ;
-- installation Docker documentée ;
-- APIs identiques entre Appwrite Cloud et l’instance auto-hébergée ;
-- bon choix pour une application qui veut utiliser de nombreux services prêts à l’emploi.
+Le compte et les identifiants OAuth ne sont jamais codés en dur dans le dépôt. Ils sont injectés par variables d’environnement ou par un gestionnaire de secrets.
 
-### Contraintes
+## Comparaison des alternatives écartées
 
-- minimum documenté : 2 CPU, 4 Go de RAM et 2 Go de swap ;
-- mises à jour, sauvegardes, sécurité et montée en charge restent à notre charge ;
-- les permissions métier avancées devront quand même être conçues ;
-- PostgreSQL ou MariaDB ne supprime pas le besoin de construire le portail métier.
+| Option | Raisons de non-sélection pour la V1 |
+|---|---|
+| Firebase managé | dépendance managée et services additionnels à surveiller ; ne respecte pas la préférence de construire le système principal nous-mêmes |
+| Supabase Cloud Free | dépendance à une plateforme externe, limites et contrôle réduit sur le cycle de vie |
+| Supabase self-hosted | ajoute une plateforme complète à exploiter sur le VPS et suppose de stocker la base et les fichiers sur cette infrastructure |
+| Appwrite self-hosted | même problème d’exploitation d’une plateforme et de stockage principal sur le VPS |
+| Backend entièrement sans briques réutilisables | trop de temps consacré à l’infrastructure avant la valeur métier |
+| Google Drive/Sheets sans couche métier propriétaire | insuffisant pour les permissions, le parcours candidat, les évaluations et l’audit |
 
-## Comparaison
+## Limites acceptées
 
-| Critère | Supabase self-hosted | Appwrite self-hosted |
-|---|---|---|
-| Données relationnelles | Excellent | Bon |
-| Candidatures et évaluations | Excellent | Bon |
-| Permissions complexes | Très bon avec RLS | Bon, à vérifier par fonctionnalité |
-| Installation initiale | Moyenne | Simple |
-| Recherche et rapports | Très bon avec PostgreSQL | Bon |
-| Évolution vers MonarQue Connect | Très favorable | Possible |
-| Charge d’exploitation | Élevée | Élevée |
-| Dépendance à un fournisseur | Faible | Faible |
-| Meilleur usage ici | Système métier structuré | Backend intégré rapide |
+Google Sheets n’est pas une base de données définitive. La solution est acceptable pour une V1 à faible volume, à condition de :
 
-## Option 3 — Construire tout le backend nous-mêmes
+- centraliser tous les accès derrière une API ;
+- ne jamais donner l’accès direct aux feuilles aux candidats ;
+- utiliser des identifiants techniques stables ;
+- appliquer des écritures idempotentes ;
+- enregistrer les événements importants ;
+- prévoir les limites de quota et les erreurs ;
+- effectuer des exports et sauvegardes contrôlés ;
+- isoler le stockage derrière une interface remplaçable ;
+- préparer une migration vers PostgreSQL lorsque le volume ou la complexité l’exige.
 
-Cette option est déconseillée pour ce portail. Elle obligerait MonarQue Group à maintenir :
+## Coûts à surveiller
 
-- authentification ;
-- sessions ;
-- stockage ;
-- autorisations ;
-- API ;
-- traitement des e-mails ;
-- audit ;
-- tâches asynchrones ;
-- sauvegardes ;
-- monitoring ;
-- sécurité.
-
-Le gain de contrôle ne justifie pas le temps supplémentaire pour la V1.
-
-## Stack auto-hébergée recommandée
-
-- Next.js + TypeScript ;
-- Tailwind CSS ;
-- Supabase self-hosted via Docker Compose ;
-- PostgreSQL ;
-- Supabase Auth ;
-- Supabase Storage ;
-- Supabase Edge Functions ou petit service backend TypeScript ;
-- Caddy comme reverse proxy HTTPS ;
-- Google Drive API pour l’archivage documentaire privé ;
-- Resend ou un fournisseur SMTP/API pour les e-mails ;
-- Telegram Bot API pour les notifications facultatives ;
-- sauvegardes PostgreSQL automatisées hors du VPS ;
-- monitoring et alertes.
-
-## VPS minimal
-
-Pour Supabase self-hosted, il faut prévoir au minimum :
-
-- 4 Go de RAM ;
-- 2 CPU ;
-- 40 Go SSD.
-
-Pour la production, 8 Go de RAM et 80 Go SSD sont plus raisonnables. Le VPS ne doit pas être la seule copie des données.
-
-## Coûts réels
-
-L’auto-hébergement peut supprimer les frais Firebase récurrents, mais il ne supprime pas les coûts :
+Cette décision évite un nouvel abonnement logiciel au lancement, mais elle ne rend pas tous les coûts nuls. Restent potentiellement :
 
 - VPS ;
-- sauvegardes externes ;
-- stockage supplémentaire ;
-- e-mails transactionnels ;
-- éventuel Google Workspace ;
-- domaine et messagerie ;
-- surveillance ou intervention technique.
+- domaine ;
+- messagerie et SMTP ;
+- sauvegardes ;
+- éventuel dépassement des quotas Google ;
+- intervention technique ;
+- service externe d’IA si activé.
 
-Il faut comparer le prix du VPS et du temps d’administration au prix d’une solution managée.
+La mise en production ne doit pas être annoncée comme totalement gratuite sans vérifier les conditions et quotas des services réellement utilisés.
 
-## Recommandation
+## Condition de mise en production
 
-Si MonarQue Group possède déjà un VPS stable, sécurisé et correctement administré, je recommande :
+Avant l’ouverture publique, il faut vérifier :
 
-> **Next.js + Supabase self-hosted + PostgreSQL + Caddy + Google Drive API + service d’e-mails transactionnels.**
-
-Si nous ne voulons pas assurer nous-mêmes les mises à jour, sauvegardes, certificats, surveillance et incidents, Firebase managé reste préférable.
-
-## Condition de décision
-
-L’auto-hébergement ne doit être retenu que si nous acceptons de mettre en place avant l’ouverture publique :
-
-- sauvegardes automatiques testées ;
-- restauration vérifiée ;
-- HTTPS ;
-- firewall ;
-- mises à jour planifiées ;
-- surveillance ;
-- alertes de disponibilité ;
-- stockage d’une sauvegarde hors du VPS ;
-- procédure de récupération après incident.
+- sauvegardes et restauration du classeur et des fichiers ;
+- OAuth et scopes minimaux ;
+- absence de partage public ;
+- HTTPS et protection du VPS ;
+- rotation et stockage des secrets ;
+- reprise après indisponibilité de Google ;
+- suppression et archivage ;
+- journalisation sans données personnelles ;
+- tests de bout en bout avec données fictives.
