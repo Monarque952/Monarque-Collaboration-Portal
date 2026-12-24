@@ -1,151 +1,221 @@
 # Analyse de la stack technique
 
-## Décision recommandée pour la V1
+## Décision retenue
 
-MonarQue Group ne souhaite pas commencer avec un nouvel abonnement.
+MonarQue Group souhaite construire son propre système et ne pas dépendre de Firebase, Supabase Cloud ou d’un autre backend-as-a-service.
 
-La meilleure configuration initiale est donc hybride :
+Le portail sera donc un monolithe modulaire auto-hébergé sur notre VPS, avec des composants standards et maîtrisables.
 
-> **Next.js + TypeScript hébergé sur notre VPS, avec Supabase Cloud Free comme backend managé.**
+Nous ne réinventerons pas les primitives sensibles. Nous utiliserons des bibliothèques éprouvées pour le hachage, les tokens, la validation, les e-mails et les accès base de données.
 
-Cette solution évite :
+## Stack officielle
 
-- un nouvel abonnement mensuel ;
-- l’administration de Supabase sur le VPS ;
-- la construction manuelle de l’authentification ;
-- la construction manuelle de la base de données ;
-- la construction manuelle du stockage ;
-- la maintenance de plusieurs conteneurs backend.
-
-## Stack V1
-
-| Couche | Choix recommandé |
+| Couche | Choix |
 |---|---|
-| Application | Next.js + TypeScript |
-| Interface | Tailwind CSS + composants accessibles |
+| Frontend public et espaces | Next.js + TypeScript |
+| UI | Tailwind CSS + composants accessibles |
 | Formulaires | React Hook Form + Zod |
-| Hébergement frontend | VPS MonarQue |
-| Backend | Supabase Cloud Free |
-| Base de données | PostgreSQL Supabase |
-| Authentification | Supabase Auth avec magic link ou OTP |
-| Autorisations | Row Level Security |
-| Fichiers | Supabase Storage Free |
-| Logique serveur | Supabase Edge Functions ou fonctions côté serveur Next.js |
-| E-mails | SMTP MonarQue existant via Supabase |
-| Notifications | Telegram Bot API |
-| Tests | Vitest, Testing Library, Playwright |
-| Code | GitHub Free |
-| Documents | Supabase Storage au lancement ; Google Drive plus tard |
+| Backend | NestJS + TypeScript |
+| Architecture | Monolithe modulaire API-first |
+| Base de données | PostgreSQL |
+| Accès aux données | Prisma |
+| Authentification | Module interne avec tokens e-mail sécurisés |
+| Autorisations | Guards NestJS + permissions métier |
+| Fichiers | stockage privé sur volume VPS |
+| E-mails | SMTP MonarQue existant |
+| Notifications | Telegram Bot API facultatif |
+| Tâches différées | PostgreSQL + worker NestJS au départ |
+| Reverse proxy | Caddy |
+| HTTPS | Let’s Encrypt via Caddy |
+| Déploiement | Docker Compose |
+| Tests | Vitest, Testing Library, Playwright et tests NestJS |
+| CI/CD | GitHub Actions avec contrôles ciblés |
+| Sauvegardes | pg_dump + sauvegarde chiffrée des fichiers |
+| Observabilité | logs structurés, health checks et alertes |
 
-## Ce que le plan gratuit Supabase permet
+## Pourquoi cette stack
 
-Le plan Free fournit actuellement :
+### Cohérence avec MonarQue Connect
 
-- deux projets actifs ;
-- 500 Mo de base de données par projet ;
-- 1 Go de stockage ;
-- 5 Go d’egress ;
-- 50 000 utilisateurs actifs mensuels ;
-- 500 000 invocations Edge Functions ;
-- 50 Mo de taille maximale par fichier ;
-- SMTP personnalisé ;
-- Row Level Security ;
-- authentification et API.
+MonarQue Connect utilise déjà une approche NestJS, TypeScript, Prisma, PostgreSQL et monolithe modulaire. Réutiliser cette base :
 
-Ces limites sont suffisantes pour une première version du portail si les candidatures et les fichiers restent raisonnables. genui{"citation":{"ref":"turn333118698search0"}}
+- réduit le nombre de technologies à maîtriser ;
+- facilite la maintenance ;
+- évite de créer une architecture isolée ;
+- permet de partager des conventions ;
+- prépare une éventuelle mutualisation de modules ;
+- permet de faire évoluer le portail avec les standards internes de MonarQue Group.
 
-## Limites importantes
+### Contrôle complet
 
-Le projet gratuit peut être mis en pause après une période d’inactivité. Supabase indique également que les sauvegardes téléchargeables ne sont pas disponibles sur le plan Free. Il n’y a pas de garantie de disponibilité comparable à un plan de production payant. genui{"refs":["turn333118698search3","turn333118698search8"]}
+Cette approche nous donne le contrôle sur :
 
-Nous devons donc :
-
-- exporter régulièrement la base vers le VPS ;
-- conserver des sauvegardes indépendantes ;
-- surveiller l’état du projet ;
-- prévoir une restauration vers un nouveau projet ;
-- ne pas considérer Supabase Free comme une infrastructure définitive sans sauvegarde externe.
-
-## Hébergement frontend sur le VPS
-
-Le VPS hébergera uniquement :
-
-- l’application Next.js ;
-- le reverse proxy ;
-- éventuellement les tâches planifiées de sauvegarde ;
-- les outils de monitoring légers.
-
-Supabase hébergera :
-
-- la base ;
+- les données ;
 - l’authentification ;
-- le stockage ;
-- les fonctions ;
-- les APIs.
+- les règles de candidature ;
+- les permissions ;
+- l’historique ;
+- les évaluations ;
+- les fichiers ;
+- les coûts ;
+- le déploiement ;
+- les migrations.
 
-C’est beaucoup moins lourd que d’héberger toute la stack Supabase sur notre VPS.
+## Authentification interne
+
+Nous ne devons pas concevoir de cryptographie maison.
+
+Le module d’authentification utilisera :
+
+- tokens aléatoires générés par une bibliothèque cryptographique standard ;
+- stockage uniquement du hash des tokens ;
+- expiration courte ;
+- usage unique ;
+- révocation ;
+- limitation des tentatives ;
+- protection contre l’énumération des e-mails ;
+- sessions sécurisées ;
+- cookies HTTP-only et SameSite ;
+- séparation stricte candidat / administrateur.
+
+Le candidat recevra un lien sécurisé et un code par e-mail. Le backend vérifiera le token, créera une session limitée et enregistrera l’événement dans l’audit.
+
+## Autorisation
+
+Les autorisations seront appliquées côté serveur.
+
+Exemples de rôles futurs :
+
+- super administrateur ;
+- administrateur de sélection ;
+- évaluateur technique ;
+- évaluateur commercial ;
+- lecteur limité ;
+- gestionnaire des communications.
+
+Au lancement, Ameno Kizele restera le seul utilisateur autorisé à modifier les statuts définitifs.
+
+## Stockage des fichiers
+
+Les fichiers candidats seront stockés dans un volume privé du VPS.
+
+Règles :
+
+- aucun répertoire public ;
+- noms de fichiers générés par le serveur ;
+- vérification MIME et extension ;
+- limite de taille ;
+- antivirus ou analyse de fichier avant conservation si nécessaire ;
+- téléchargement via URL temporaire ou flux authentifié ;
+- suppression contrôlée ;
+- journalisation ;
+- sauvegarde chiffrée séparée du VPS.
+
+Google Drive ne sera pas une dépendance initiale.
 
 ## E-mails
 
-Supabase permet de configurer un SMTP personnalisé sur le plan Free. Nous utiliserons l’adresse professionnelle déjà disponible chez MonarQue Group.
+Le backend utilisera le SMTP de MonarQue Group déjà disponible.
 
-L’envoi devra être vérifié avec :
+E-mails prévus :
 
-- SPF ;
-- DKIM ;
-- DMARC ;
-- les liens d’accès candidat ;
-- les accusés de réception ;
-- les notifications de statut ;
-- les limites horaires d’envoi.
+- confirmation de candidature ;
+- lien d’accès candidat ;
+- code de récupération ;
+- demande d’information ;
+- invitation à une évaluation ;
+- changement de statut ;
+- refus ;
+- invitation à repostuler.
 
-Le plan Free applique des limites d’envoi ; elles devront être surveillées avant l’ouverture publique. genui{"citation":{"ref":"turn333118698search3"}}
+Avant l’ouverture publique, nous vérifierons SPF, DKIM, DMARC, la délivrabilité et les limites de l’adresse utilisée.
 
-## Documents candidats
+## Tâches différées
 
-Les fichiers seront stockés dans Supabase Storage avec :
+Nous ne mettrons pas Redis ou Kafka dans la V1.
 
-- bucket privé ;
-- règles RLS ;
-- taille maximale contrôlée ;
-- types MIME contrôlés ;
-- URLs temporaires ;
-- métadonnées liées au candidat ;
-- export de sauvegarde vers le VPS.
+Les tâches simples seront gérées par :
 
-Google Drive ne sera pas nécessaire pour lancer la V1. Il pourra devenir une archive secondaire lorsque la plateforme recevra régulièrement des candidatures.
+- table de jobs PostgreSQL ;
+- statut de traitement ;
+- tentatives limitées ;
+- verrouillage transactionnel ;
+- worker NestJS ;
+- journal des erreurs.
 
-## Comparaison avec l’auto-hébergement complet
+Redis ne sera ajouté que si les tâches, notifications ou évaluations justifient réellement sa présence.
 
-| Critère | Supabase Cloud Free | Supabase self-hosted |
-|---|---|---|
-| Nouvel abonnement | Aucun au départ | Aucun au départ |
-| Maintenance backend | Supabase | MonarQue Group |
-| Installation | Très rapide | Docker et configuration VPS |
-| Sauvegardes | À organiser nous-mêmes | À organiser nous-mêmes |
-| Risque de pause | Oui | Non, si le VPS reste disponible |
-| Contrôle des données | Moins direct | Total |
-| Charge technique | Faible | Élevée |
-| Adapté à la V1 | Oui | Oui, mais seulement si le VPS est bien administré |
+## Données principales
+
+Tables prévues :
+
+- applications ;
+- candidate_profiles ;
+- candidate_documents ;
+- collaboration_domains ;
+- candidate_messages ;
+- application_events ;
+- assessment_assignments ;
+- assessment_submissions ;
+- assessment_reviews ;
+- evaluation_templates ;
+- notifications ;
+- admin_users ;
+- audit_logs ;
+- background_jobs ;
+- system_settings.
+
+## IA d’assistance
+
+L’IA sera intégrée plus tard derrière un service serveur contrôlé.
+
+Elle pourra :
+
+- résumer une candidature ;
+- extraire les compétences déclarées ;
+- repérer des incohérences ;
+- proposer des questions ;
+- aider à préparer un exercice ;
+- préparer une synthèse.
+
+Elle ne prendra jamais seule la décision finale et aucune clé d’IA ne sera exposée dans le frontend.
+
+## Ce que nous construisons réellement
+
+Nous ne construisons pas :
+
+- notre propre base de données ;
+- notre propre serveur HTTP ;
+- notre propre protocole TLS ;
+- notre propre algorithme cryptographique ;
+- notre propre client e-mail ;
+- notre propre système de conteneurs.
+
+Nous construisons uniquement :
+
+- le domaine métier MonarQue Collaboration ;
+- le modèle des candidatures ;
+- les règles de sélection ;
+- les évaluations ;
+- les espaces public, candidat et administrateur ;
+- les workflows ;
+- les intégrations nécessaires.
+
+## Risques
+
+Cette architecture exige :
+
+- un VPS correctement administré ;
+- des sauvegardes réellement testées ;
+- une surveillance ;
+- des mises à jour ;
+- une procédure de récupération ;
+- une bonne discipline de sécurité.
+
+Un seul VPS sans sauvegarde externe serait insuffisant pour des données de candidats.
 
 ## Décision finale
 
-Pour commencer sans nouvel abonnement, nous retenons :
+> **Next.js + NestJS + TypeScript + Prisma + PostgreSQL + Docker Compose + Caddy, entièrement auto-hébergés sur notre VPS.**
 
-> **Next.js + TypeScript sur notre VPS + Supabase Cloud Free + SMTP MonarQue + Telegram Bot API.**
-
-Nous ne retenons pas Firebase pour la V1, car Firebase App Hosting exige le plan Blaze avec un moyen de paiement associé.
-
-Nous ne retenons pas non plus Supabase self-hosted dans la première étape, car la version Cloud Free réduit encore davantage le travail d’infrastructure.
-
-## Condition de migration
-
-Nous migrerons vers Supabase Pro ou Supabase self-hosted uniquement si :
-
-- le projet gratuit devient trop limité ;
-- la mise en pause devient inacceptable ;
-- le stockage dépasse 1 Go ;
-- les fichiers dépassent régulièrement 50 Mo ;
-- les besoins de sauvegarde et de disponibilité augmentent ;
-- le nombre de candidats devient important ;
-- MonarQue Group veut reprendre la maîtrise complète des données.
+Cette architecture respecte notre objectif : ne payer aucun nouvel abonnement au lancement et conserver la maîtrise complète du système.
