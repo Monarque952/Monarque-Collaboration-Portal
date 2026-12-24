@@ -38,12 +38,13 @@ MonarQue Group est ancrée à **Kolwezi**, où se trouve son siège social, et d
 
 ### Technique
 
-- [Analyse de la stack technique](docs/technical-stack-analysis.md)
+- [Analyse de la stack technique managée](docs/technical-stack-analysis.md)
+- [Analyse des options auto-hébergées](docs/self-hosted-options-analysis.md)
 - [Feuille de route V1](docs/roadmap-v1.md)
 
 ## Statut
 
-La spécification fonctionnelle et l’analyse technique sont en cours de consolidation. La décision d’implémentation recommandée est documentée séparément de la spécification métier.
+La spécification fonctionnelle est consolidée. La décision finale entre infrastructure managée et auto-hébergée doit être prise avant le démarrage du développement.
 
 ## Propriété
 
