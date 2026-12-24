@@ -9,7 +9,7 @@
 - créer le projet Google Cloud et le client OAuth ;
 - limiter les scopes Google au strict nécessaire ;
 - conserver le refresh token et les secrets hors du dépôt ;
-- vérifier que le compte Google dédié possède les droits sur le dossier et le classeur ;
+- vérifier que le compte Google dédié possède les droits sur le dossier Drive ;
 - configurer les environnements local, préproduction et production ;
 - préparer le VPS, Docker Compose, Caddy et HTTPS ;
 - configurer le SMTP existant ;
@@ -58,7 +58,7 @@
 - journal d’audit ;
 - messages ;
 - archivage ;
-- contrôle des erreurs Google Drive/Sheets.
+- contrôle des erreurs Google Drive.
 
 ## Phase 4 — Évaluations
 
