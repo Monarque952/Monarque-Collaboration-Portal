@@ -25,16 +25,16 @@ La V1 utilise un système propriétaire léger hébergé sur le VPS de MonarQue 
 
 - Next.js et TypeScript pour le portail web ;
 - NestJS et TypeScript pour l’API ;
-- Google Sheets privé comme stockage structuré initial ;
+- PostgreSQL sur le VPS comme base de données structurée ;
 - Google Drive privé comme stockage des CV, pièces jointes et livrables ;
 - liens candidats à usage unique envoyés par e-mail ;
 - SMTP existant de MonarQue Group pour les e-mails ;
 - Telegram uniquement comme canal secondaire facultatif ;
 - Docker Compose, Caddy et HTTPS sur le VPS.
 
-Le VPS héberge le code, les conteneurs, les secrets techniques et les journaux techniques. Les données candidates et leurs fichiers ne doivent pas y être stockés.
+Le VPS héberge le code, PostgreSQL, les conteneurs, les secrets techniques et les journaux techniques minimisés. Les fichiers candidats restent dans Google Drive privé ; les métadonnées et données structurées sont stockées dans PostgreSQL.
 
-Aucun Firebase, Supabase, Appwrite ou autre backend-as-a-service n’est retenu pour la V1. Aucun nouvel abonnement n’est nécessaire au lancement si le VPS, le domaine, la messagerie SMTP et le compte Google dédiés sont déjà disponibles. Google Sheets est une solution de démarrage à faible volume, isolée derrière une interface de stockage remplaçable ; il ne constitue pas la base de données définitive du groupe.
+Aucun Firebase, Supabase, Appwrite ou autre backend-as-a-service n’est retenu pour la V1. Aucun nouvel abonnement n’est nécessaire au lancement si le VPS, le domaine, la messagerie SMTP et le compte Google dédiés sont déjà disponibles. PostgreSQL est la base structurée officielle de la V1 ; Google Drive reste le stockage documentaire privé.
 
 Le compte Google dédié est configuré par secret d’environnement et ne doit jamais être écrit en clair dans le dépôt.
 
@@ -67,7 +67,7 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 
 ## Statut
 
-La vision, le périmètre fonctionnel, le modèle de collaboration, l’évaluation, la gouvernance et la stack technique de la V1 sont documentés. Le prochain travail est l’implémentation progressive, précédée par la préparation sécurisée de Google Drive, Google Sheets, OAuth, SMTP et du VPS.
+La vision, le périmètre fonctionnel, le modèle de collaboration, l’évaluation, la gouvernance et la stack technique de la V1 sont documentés. Le prochain travail est l’implémentation progressive, précédée par la préparation sécurisée de PostgreSQL, Google Drive, OAuth, SMTP, des sauvegardes et du VPS.
 
 ## Propriété
 
