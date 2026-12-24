@@ -166,13 +166,13 @@ Les consentements au traitement et au recontact sont séparés.
 La V1 utilise uniquement les intégrations suivantes :
 
 - backend propriétaire NestJS ;
-- Google Sheets privé via API pour les candidatures structurées, les statuts, l’historique, les évaluations et les journaux ;
+- PostgreSQL sur le VPS pour les candidatures structurées, les statuts, l’historique, les évaluations, les messages et les journaux d’audit ;
 - Google Drive privé via API pour les CV, pièces jointes, livrables et exports ;
 - service SMTP existant de MonarQue Group pour les e-mails transactionnels ;
 - Telegram Bot API uniquement pour les notifications secondaires facultatives ;
 - système d’IA d’assistance optionnel, derrière des fonctions contrôlées, sans clé exposée dans le client.
 
-Les documents doivent être téléversés directement vers Google Drive. Le backend ne conserve pas de copie candidate sur le disque du VPS. Les feuilles et dossiers Google restent privés : aucun accès direct aux feuilles ou au Drive n’est donné au candidat.
+Les documents doivent être téléversés directement vers Google Drive. PostgreSQL conserve uniquement les métadonnées nécessaires, notamment l’identifiant du fichier Drive, son type, sa taille et son état. Le backend ne conserve pas de copie candidate sur le disque du VPS. Aucun accès direct au Drive n’est donné au candidat.
 
 Firebase, Supabase et les autres plateformes BaaS ne sont pas utilisés dans la V1.
 
