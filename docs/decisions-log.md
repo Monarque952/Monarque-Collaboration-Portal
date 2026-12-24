@@ -73,7 +73,7 @@ Ce document centralise les décisions prises pour MonarQue Collaboration Portal.
 - Le consentement au traitement et le consentement au recontact sont séparés.
 - Les données collectées sont limitées à ce qui est utile à l’objectif.
 - Les informations médicales, financières détaillées, familiales et les documents d’identité non nécessaires sont évités en V1.
-- Aucun dossier candidat, CV ou fichier de candidature ne doit être stocké sur le VPS.
+- Les CV, pièces jointes et fichiers candidats ne sont pas stockés sur le disque applicatif du VPS ; PostgreSQL sur le VPS conserve les données structurées nécessaires, protégées et sauvegardées.
 - Les journaux techniques ne contiennent pas de données personnelles candidates.
 - Les liens de fichiers ne sont jamais publics.
 
@@ -84,7 +84,7 @@ Ce document centralise les décisions prises pour MonarQue Collaboration Portal.
 - L’API utilise NestJS et TypeScript.
 - Tailwind CSS est utilisé pour l’interface.
 - La validation est appliquée côté client et côté serveur avec une approche de schémas partagés.
-- Google Sheets privé stocke les données structurées de la V1.
+- PostgreSQL sur le VPS stocke les données structurées de la V1.
 - Google Drive privé stocke les CV, pièces jointes, réponses, évaluations, messages exportables et archives.
 - Le backend utilise les API Google Drive et Google Sheets avec OAuth et des scopes minimaux.
 - Les fichiers sont téléversés directement vers Drive, avec contrôle du type, de la taille et de l’état d’upload.
@@ -94,8 +94,7 @@ Ce document centralise les décisions prises pour MonarQue Collaboration Portal.
 - Docker Compose, Caddy et HTTPS sont retenus pour le déploiement initial.
 - SMTP existant est privilégié pour les e-mails.
 - Telegram Bot API est facultatif.
-- L’interface de stockage doit être isolée afin de permettre une migration ultérieure vers PostgreSQL ou une autre solution plus robuste.
-- Google Sheets est accepté uniquement comme stockage V1 à faible volume, pas comme architecture définitive sans réévaluation.
+- L’interface de stockage doit être isolée afin de permettre l’évolution de PostgreSQL et de Google Drive indépendamment.
 
 ## 10. Solutions explicitement écartées
 
@@ -103,7 +102,7 @@ Ce document centralise les décisions prises pour MonarQue Collaboration Portal.
 - Supabase Cloud n’est pas retenu pour la V1.
 - Supabase self-hosted n’est pas retenu pour la V1.
 - Appwrite self-hosted n’est pas retenu pour la V1.
-- Un stockage candidat directement sur le VPS n’est pas retenu.
+- Le stockage de fichiers candidats directement sur le disque du VPS n’est pas retenu ; PostgreSQL sur le VPS est retenu pour les données structurées.
 - Un accès direct des candidats à Google Drive ou Google Sheets n’est pas retenu.
 - Une décision de sélection entièrement automatisée n’est pas retenue.
 - WhatsApp n’est pas retenu comme canal de communication.
@@ -123,7 +122,8 @@ Avant d’accepter de vraies candidatures, il faut vérifier :
 - suppression et archivage ;
 - reprise après erreur Google ;
 - sauvegarde et restauration contrôlées ;
-- absence de données candidates sur le VPS ;
+- absence de fichiers candidats sur le disque applicatif du VPS ;
+- sauvegarde et restauration PostgreSQL ;
 - tests mobiles ;
 - textes légaux et consentements ;
 - parcours complet avec données fictives.
