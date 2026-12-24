@@ -19,7 +19,30 @@ Les détails de ces projets ne seront pas publiés sur le portail public. Ils se
 
 MonarQue Group est ancrée à **Kolwezi**, où se trouve son siège social, et développe également un pôle stratégique à **Lubumbashi**. Les deux villes sont prioritaires au même niveau.
 
+## Décision technique V1
+
+La V1 utilise un système propriétaire léger hébergé sur le VPS de MonarQue Group :
+
+- Next.js et TypeScript pour le portail web ;
+- NestJS et TypeScript pour l’API ;
+- Google Sheets privé comme stockage structuré initial ;
+- Google Drive privé comme stockage des CV, pièces jointes et livrables ;
+- liens candidats à usage unique envoyés par e-mail ;
+- SMTP existant de MonarQue Group pour les e-mails ;
+- Telegram uniquement comme canal secondaire facultatif ;
+- Docker Compose, Caddy et HTTPS sur le VPS.
+
+Le VPS héberge le code, les conteneurs, les secrets techniques et les journaux techniques. Les données candidates et leurs fichiers ne doivent pas y être stockés.
+
+Aucun Firebase, Supabase, Appwrite ou autre backend-as-a-service n’est retenu pour la V1. Aucun nouvel abonnement n’est nécessaire au lancement si le VPS, le domaine, la messagerie SMTP et le compte Google dédiés sont déjà disponibles. Google Sheets est une solution de démarrage à faible volume, isolée derrière une interface de stockage remplaçable ; il ne constitue pas la base de données définitive du groupe.
+
+Le compte Google dédié est configuré par secret d’environnement et ne doit jamais être écrit en clair dans le dépôt.
+
 ## Documentation
+
+### Décisions de référence
+
+- [Journal des décisions validées](docs/decisions-log.md)
 
 ### Spécification fonctionnelle
 
@@ -38,13 +61,13 @@ MonarQue Group est ancrée à **Kolwezi**, où se trouve son siège social, et d
 
 ### Technique
 
-- [Analyse de la stack technique managée](docs/technical-stack-analysis.md)
-- [Analyse des options auto-hébergées](docs/self-hosted-options-analysis.md)
+- [Analyse finale de la stack technique](docs/technical-stack-analysis.md)
+- [Analyse des options écartées](docs/self-hosted-options-analysis.md)
 - [Feuille de route V1](docs/roadmap-v1.md)
 
 ## Statut
 
-La spécification fonctionnelle est consolidée. La décision finale entre infrastructure managée et auto-hébergée doit être prise avant le démarrage du développement.
+La vision, le périmètre fonctionnel, le modèle de collaboration, l’évaluation, la gouvernance et la stack technique de la V1 sont documentés. Le prochain travail est l’implémentation progressive, précédée par la préparation sécurisée de Google Drive, Google Sheets, OAuth, SMTP et du VPS.
 
 ## Propriété
 
