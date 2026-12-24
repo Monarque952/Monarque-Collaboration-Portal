@@ -2,13 +2,11 @@
 
 ## Décision retenue
 
-MonarQue Group ne souhaite pas stocker les dossiers candidats sur le VPS.
+Pour la V1, MonarQue Group retient une architecture hybride :
 
-Pour la V1, nous utiliserons donc une architecture « Drive-first » :
+**Next.js + NestJS + PostgreSQL sur le VPS, Google Drive privé pour les fichiers.**
 
-> **Next.js + NestJS sur le VPS, Google Drive privé pour les fichiers, Google Sheets privé pour les données structurées et l’historique.**
-
-Le VPS hébergera le code, les conteneurs et les secrets techniques, mais ne conservera pas les dossiers candidats ni les documents reçus.
+PostgreSQL devient la source principale des données structurées. Google Drive conserve les CV, pièces jointes, réponses et autres fichiers. Le backend ne conserve pas les fichiers candidats sur le disque du VPS.
 
 ## Stack V1
 
@@ -18,8 +16,9 @@ Le VPS hébergera le code, les conteneurs et les secrets techniques, mais ne con
 | Backend | NestJS + TypeScript |
 | UI | Tailwind CSS |
 | Validation | Zod |
-| Persistance structurée V1 | Google Sheets API |
+| Base structurée | PostgreSQL sur le VPS |
 | Stockage documentaire | Google Drive API |
+| ORM | Prisma |
 | Authentification candidat | Tokens e-mail internes à usage unique |
 | Authentification admin | Compte Google autorisé |
 | E-mails | SMTP MonarQue existant |
@@ -29,164 +28,63 @@ Le VPS hébergera le code, les conteneurs et les secrets techniques, mais ne con
 | Déploiement | Docker Compose |
 | Tests | Vitest, Testing Library, Playwright |
 | Code | GitHub Free |
-| Base de données traditionnelle | Aucune en V1 |
 
-## Organisation Google Drive
+## Répartition des responsabilités
 
-Un dossier privé principal sera créé pour le portail :
+PostgreSQL conserve :
 
-MonarQue Collaboration Portal /
-
-Sous-dossiers :
-
-- applications/
-- documents/
-- assessments/
-- messages/
-- exports/
-- archives/
-
-Chaque candidat recevra un dossier interne identifié par un identifiant technique, jamais par son nom dans le chemin public.
-
-Exemple :
-
-MC-2026-000001/
-
-Ce dossier pourra contenir :
-
-- les fichiers envoyés ;
-- les documents d’évaluation ;
-- les exports ;
-- les pièces administratives nécessaires.
-
-Aucun dossier ne sera partagé publiquement avec le candidat.
-
-## Organisation Google Sheets
-
-Un classeur privé servira d’index opérationnel, avec des feuilles séparées :
-
-- applications ;
-- candidate_contacts ;
-- application_events ;
-- assessment_records ;
+- profils candidats ;
+- coordonnées et préférences de communication ;
+- candidatures et domaines ;
+- statuts ;
+- consentements ;
+- évaluations et observations internes ;
 - messages ;
-- settings.
+- événements et journal d’audit ;
+- références et métadonnées des fichiers ;
+- états d’intégration et d’erreur.
 
-Le backend sera le seul à écrire dans ce classeur. Les modifications manuelles directes seront limitées afin de préserver l’historique et la cohérence.
-
-Google Sheets fournit des opérations de lecture, d’écriture, d’ajout de lignes et de mises à jour groupées via son API. 
-
-## Sécurité Google
-
-L’intégration utilisera :
-
-- un compte Google dédié à MonarQue Group ;
-- un dossier Drive dédié au portail ;
-- OAuth 2.0 ;
-- les scopes les plus étroits possibles ;
-- aucun partage public ;
-- aucun lien « toute personne disposant du lien » ;
-- un refresh token stocké chiffré sur le VPS ;
-- rotation et révocation possibles ;
-- journalisation des opérations sensibles.
-
-Google recommande d’utiliser les scopes les plus limités possibles et de privilégier drive.file lorsqu’il suffit pour les fichiers gérés par l’application.
-
-L’application créera et gérera uniquement les fichiers de son dossier dédié. Elle ne demandera pas un accès général à tout le Drive.
-
-## Candidat et espace de suivi
-
-Le candidat recevra :
-
-- une référence de candidature ;
-- un lien sécurisé ;
-- un code à usage limité ;
-- les informations générales de suivi.
-
-Le backend vérifie le token, lit les données nécessaires dans Google Sheets et renvoie uniquement les informations autorisées.
-
-Le candidat ne reçoit jamais :
-
-- l’accès au classeur ;
-- l’accès au dossier Drive ;
-- un lien direct vers les fichiers internes ;
-- les notes d’évaluation ;
-- les observations privées.
-
-## Documents et transferts
-
-Les fichiers seront envoyés directement vers Google Drive via le backend.
-
-Le backend devra :
-
-- contrôler le type MIME ;
-- limiter la taille ;
-- refuser les exécutables ;
-- générer un nom interne ;
-- utiliser l’upload résumable ;
-- vérifier la réponse Drive ;
-- enregistrer l’identifiant du fichier ;
-- ne pas conserver le fichier sur disque après transfert.
-
-L’API Google Drive prend en charge les uploads résumables, adaptés aux interruptions réseau et aux fichiers plus volumineux.
-
-## Ce qui reste sur le VPS
-
-Le VPS ne conservera pas les dossiers candidats.
-
-Il contiendra uniquement :
-
-- le code Next.js ;
-- le code NestJS ;
-- les images et assets publics ;
-- les secrets chiffrés ou injectés par environnement ;
-- les logs techniques minimisés ;
-- les fichiers temporaires immédiatement supprimés après traitement.
-
-Les logs ne devront jamais contenir :
+Google Drive conserve :
 
 - CV ;
-- numéros de téléphone ;
-- adresse e-mail complète ;
-- contenu de candidature ;
-- documents ;
-- tokens d’accès.
+- portfolios et pièces jointes ;
+- réponses aux exercices ;
+- livrables d’évaluation ;
+- exports et archives documentaires.
 
-## Limites de cette architecture
+PostgreSQL ne stocke pas les octets des fichiers. Il stocke notamment l’identifiant Drive, le nom interne, le type MIME, la taille, le hash éventuel, la date d’upload et le statut de synchronisation.
 
-Google Sheets n’est pas une base de données classique.
+## Flux d’un fichier
 
-Cette approche convient à la V1 parce que :
+1. PostgreSQL crée ou réserve la candidature.
+2. Le backend valide le type MIME et la taille.
+3. Le backend téléverse le fichier vers le dossier Drive privé du candidat.
+4. Google Drive retourne son identifiant.
+5. PostgreSQL enregistre cet identifiant et passe le fichier à l’état uploaded.
+6. En cas d’erreur, le fichier reste à l’état upload_failed et un mécanisme de reprise est déclenché.
 
-- le volume initial sera faible ;
-- le nombre d’administrateurs sera très limité ;
-- les écritures seront contrôlées par le backend ;
-- l’objectif est de ne pas stocker les données sur le VPS ;
-- les coûts supplémentaires doivent rester nuls.
+Une transaction PostgreSQL ne peut pas englober directement une opération Google Drive. Il faut donc prévoir une machine d’états, des opérations idempotentes et une tâche de réconciliation.
 
-Elle deviendra insuffisante si :
+## Sécurité et sauvegardes
 
-- le nombre de candidats augmente fortement ;
-- plusieurs évaluateurs écrivent simultanément ;
-- les recherches deviennent complexes ;
-- les évaluations deviennent nombreuses ;
-- les notifications nécessitent une file de traitement importante ;
-- l’historique devient volumineux.
+- PostgreSQL n’est accessible qu’au backend et à l’administration autorisée ;
+- le port PostgreSQL n’est pas exposé publiquement ;
+- les secrets sont injectés par environnement ;
+- les sauvegardes sont chiffrées et stockées séparément du VPS ;
+- la restauration est testée régulièrement ;
+- Google Drive reste privé ;
+- aucun lien Drive public n’est envoyé au candidat ;
+- les journaux ne contiennent pas de données personnelles inutiles ;
+- les fichiers temporaires sont supprimés après transfert.
 
-## Évolution prévue
+Le compte Google et les identifiants OAuth ne sont jamais codés en dur dans le dépôt.
 
-L’architecture doit isoler un StoragePort interne :
+## Évolution
 
-- GoogleDriveSheetsStorage pour la V1 ;
-- PostgresStorage plus tard ;
-- éventuellement un autre stockage sécurisé si nécessaire.
-
-Le reste de l’application ne doit jamais dépendre directement des appels Google. Ainsi, une migration vers PostgreSQL ou un autre système restera possible sans réécrire le portail entier.
+L’application utilise une couche de persistance interne afin d’isoler le domaine métier de Prisma et de l’API Google Drive. PostgreSQL et Google Drive peuvent ainsi évoluer indépendamment.
 
 ## Décision finale
 
-Pour la première version :
+**PostgreSQL est la base de données officielle de la V1 sur le VPS. Google Drive privé est le stockage officiel des fichiers.**
 
-> **Next.js + NestJS auto-hébergés sur le VPS, Google Drive privé pour les documents et Google Sheets privé pour les données structurées.**
-
-Cette solution respecte l’objectif de ne pas stocker les dossiers candidats sur le VPS et de ne pas ajouter d’abonnement au lancement.
+Firebase, Supabase, Appwrite et Google Sheets ne sont pas utilisés comme stockage principal de la V1.
