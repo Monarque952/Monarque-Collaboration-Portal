@@ -3,7 +3,9 @@
 ## Phase 0 — Fondations et accès privés
 
 - créer l’arborescence privée Google Drive du portail ;
-- créer le classeur Google Sheets privé et ses onglets ;
+- installer PostgreSQL sur le VPS ;
+- créer le schéma initial et les migrations ;
+- configurer les sauvegardes et tester la restauration ;
 - créer le projet Google Cloud et le client OAuth ;
 - limiter les scopes Google au strict nécessaire ;
 - conserver le refresh token et les secrets hors du dépôt ;
@@ -28,12 +30,12 @@
 - candidature spontanée ;
 - recommandation.
 
-## Phase 2 — Candidatures et stockage Drive/Sheets
+## Phase 2 — Candidatures et stockage PostgreSQL/Drive
 
 - formulaire dynamique ;
 - validation Zod côté client et côté serveur ;
 - génération de la référence technique ;
-- création de la ligne structurée dans Google Sheets ;
+- création de la candidature et des consentements dans PostgreSQL ;
 - téléversement direct des documents vers Google Drive ;
 - contrôle du type MIME et de la taille ;
 - génération de l’accusé de réception ;
@@ -41,7 +43,8 @@
 - création de l’espace candidat ;
 - détection des doublons ;
 - enregistrement séparé des consentements ;
-- reprise contrôlée après erreur d’intégration.
+- reprise contrôlée après erreur d’intégration ;
+- réconciliation PostgreSQL/Drive.
 
 ## Phase 3 — Espace interne
 
@@ -79,7 +82,7 @@
 - messages internes ;
 - exports administratifs maîtrisés ;
 - alertes d’échec d’e-mail ou de synchronisation ;
-- procédure de réconciliation entre Sheets et Drive.
+- procédure de réconciliation entre PostgreSQL et Drive.
 
 ## Phase 6 — Vérification avant ouverture
 
@@ -89,12 +92,13 @@
 - tests des liens et codes d’accès à usage unique ;
 - tests de suppression et d’archivage ;
 - tests d’envoi d’e-mails ;
-- tests Drive et Sheets ;
+- tests PostgreSQL et Drive ;
 - tests de reprise après erreur ;
 - tests mobiles ;
 - test avec candidatures fictives ;
 - vérification des textes légaux ;
-- vérification de l’absence de données candidates sur le VPS ;
+- vérification de l’absence de fichiers candidats sur le disque applicatif du VPS ;
+- vérification des sauvegardes et de la restauration PostgreSQL ;
 - déploiement public contrôlé.
 
 ## Ordre strict
@@ -103,7 +107,7 @@ Une phase n’est considérée comme terminée que lorsque :
 
 - le frontend fonctionne ;
 - l’API et les fonctions serveur fonctionnent ;
-- l’intégration Drive/Sheets est testée ;
+- l’intégration PostgreSQL/Drive est testée ;
 - les permissions sont testées ;
 - les erreurs principales sont traitées ;
 - le parcours mobile est vérifié ;
