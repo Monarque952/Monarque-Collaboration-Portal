@@ -64,6 +64,7 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 - [Analyse finale de la stack technique](docs/technical-stack-analysis.md)
 - [Analyse des options écartées](docs/self-hosted-options-analysis.md)
 - [Feuille de route V1](docs/roadmap-v1.md)
+- [Plan de développement phase par phase](docs/development-plan.md)
 
 ## Statut
 
