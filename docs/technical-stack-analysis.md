@@ -2,220 +2,191 @@
 
 ## Décision retenue
 
-MonarQue Group souhaite construire son propre système et ne pas dépendre de Firebase, Supabase Cloud ou d’un autre backend-as-a-service.
+MonarQue Group ne souhaite pas stocker les dossiers candidats sur le VPS.
 
-Le portail sera donc un monolithe modulaire auto-hébergé sur notre VPS, avec des composants standards et maîtrisables.
+Pour la V1, nous utiliserons donc une architecture « Drive-first » :
 
-Nous ne réinventerons pas les primitives sensibles. Nous utiliserons des bibliothèques éprouvées pour le hachage, les tokens, la validation, les e-mails et les accès base de données.
+> **Next.js + NestJS sur le VPS, Google Drive privé pour les fichiers, Google Sheets privé pour les données structurées et l’historique.**
 
-## Stack officielle
+Le VPS hébergera le code, les conteneurs et les secrets techniques, mais ne conservera pas les dossiers candidats ni les documents reçus.
+
+## Stack V1
 
 | Couche | Choix |
 |---|---|
-| Frontend public et espaces | Next.js + TypeScript |
-| UI | Tailwind CSS + composants accessibles |
-| Formulaires | React Hook Form + Zod |
+| Frontend | Next.js + TypeScript |
 | Backend | NestJS + TypeScript |
-| Architecture | Monolithe modulaire API-first |
-| Base de données | PostgreSQL |
-| Accès aux données | Prisma |
-| Authentification | Module interne avec tokens e-mail sécurisés |
-| Autorisations | Guards NestJS + permissions métier |
-| Fichiers | stockage privé sur volume VPS |
+| UI | Tailwind CSS |
+| Validation | Zod |
+| Persistance structurée V1 | Google Sheets API |
+| Stockage documentaire | Google Drive API |
+| Authentification candidat | Tokens e-mail internes à usage unique |
+| Authentification admin | Compte Google autorisé |
 | E-mails | SMTP MonarQue existant |
 | Notifications | Telegram Bot API facultatif |
-| Tâches différées | PostgreSQL + worker NestJS au départ |
 | Reverse proxy | Caddy |
-| HTTPS | Let’s Encrypt via Caddy |
+| HTTPS | Let’s Encrypt |
 | Déploiement | Docker Compose |
-| Tests | Vitest, Testing Library, Playwright et tests NestJS |
-| CI/CD | GitHub Actions avec contrôles ciblés |
-| Sauvegardes | pg_dump + sauvegarde chiffrée des fichiers |
-| Observabilité | logs structurés, health checks et alertes |
+| Tests | Vitest, Testing Library, Playwright |
+| Code | GitHub Free |
+| Base de données traditionnelle | Aucune en V1 |
 
-## Pourquoi cette stack
+## Organisation Google Drive
 
-### Cohérence avec MonarQue Connect
+Un dossier privé principal sera créé pour le portail :
 
-MonarQue Connect utilise déjà une approche NestJS, TypeScript, Prisma, PostgreSQL et monolithe modulaire. Réutiliser cette base :
+MonarQue Collaboration Portal /
 
-- réduit le nombre de technologies à maîtriser ;
-- facilite la maintenance ;
-- évite de créer une architecture isolée ;
-- permet de partager des conventions ;
-- prépare une éventuelle mutualisation de modules ;
-- permet de faire évoluer le portail avec les standards internes de MonarQue Group.
+Sous-dossiers :
 
-### Contrôle complet
+- applications/
+- documents/
+- assessments/
+- messages/
+- exports/
+- archives/
 
-Cette approche nous donne le contrôle sur :
+Chaque candidat recevra un dossier interne identifié par un identifiant technique, jamais par son nom dans le chemin public.
 
-- les données ;
-- l’authentification ;
-- les règles de candidature ;
-- les permissions ;
-- l’historique ;
-- les évaluations ;
-- les fichiers ;
-- les coûts ;
-- le déploiement ;
-- les migrations.
+Exemple :
 
-## Authentification interne
+MC-2026-000001/
 
-Nous ne devons pas concevoir de cryptographie maison.
+Ce dossier pourra contenir :
 
-Le module d’authentification utilisera :
+- les fichiers envoyés ;
+- les documents d’évaluation ;
+- les exports ;
+- les pièces administratives nécessaires.
 
-- tokens aléatoires générés par une bibliothèque cryptographique standard ;
-- stockage uniquement du hash des tokens ;
-- expiration courte ;
-- usage unique ;
-- révocation ;
-- limitation des tentatives ;
-- protection contre l’énumération des e-mails ;
-- sessions sécurisées ;
-- cookies HTTP-only et SameSite ;
-- séparation stricte candidat / administrateur.
+Aucun dossier ne sera partagé publiquement avec le candidat.
 
-Le candidat recevra un lien sécurisé et un code par e-mail. Le backend vérifiera le token, créera une session limitée et enregistrera l’événement dans l’audit.
+## Organisation Google Sheets
 
-## Autorisation
-
-Les autorisations seront appliquées côté serveur.
-
-Exemples de rôles futurs :
-
-- super administrateur ;
-- administrateur de sélection ;
-- évaluateur technique ;
-- évaluateur commercial ;
-- lecteur limité ;
-- gestionnaire des communications.
-
-Au lancement, Ameno Kizele restera le seul utilisateur autorisé à modifier les statuts définitifs.
-
-## Stockage des fichiers
-
-Les fichiers candidats seront stockés dans un volume privé du VPS.
-
-Règles :
-
-- aucun répertoire public ;
-- noms de fichiers générés par le serveur ;
-- vérification MIME et extension ;
-- limite de taille ;
-- antivirus ou analyse de fichier avant conservation si nécessaire ;
-- téléchargement via URL temporaire ou flux authentifié ;
-- suppression contrôlée ;
-- journalisation ;
-- sauvegarde chiffrée séparée du VPS.
-
-Google Drive ne sera pas une dépendance initiale.
-
-## E-mails
-
-Le backend utilisera le SMTP de MonarQue Group déjà disponible.
-
-E-mails prévus :
-
-- confirmation de candidature ;
-- lien d’accès candidat ;
-- code de récupération ;
-- demande d’information ;
-- invitation à une évaluation ;
-- changement de statut ;
-- refus ;
-- invitation à repostuler.
-
-Avant l’ouverture publique, nous vérifierons SPF, DKIM, DMARC, la délivrabilité et les limites de l’adresse utilisée.
-
-## Tâches différées
-
-Nous ne mettrons pas Redis ou Kafka dans la V1.
-
-Les tâches simples seront gérées par :
-
-- table de jobs PostgreSQL ;
-- statut de traitement ;
-- tentatives limitées ;
-- verrouillage transactionnel ;
-- worker NestJS ;
-- journal des erreurs.
-
-Redis ne sera ajouté que si les tâches, notifications ou évaluations justifient réellement sa présence.
-
-## Données principales
-
-Tables prévues :
+Un classeur privé servira d’index opérationnel, avec des feuilles séparées :
 
 - applications ;
-- candidate_profiles ;
-- candidate_documents ;
-- collaboration_domains ;
-- candidate_messages ;
+- candidate_contacts ;
 - application_events ;
-- assessment_assignments ;
-- assessment_submissions ;
-- assessment_reviews ;
-- evaluation_templates ;
-- notifications ;
-- admin_users ;
-- audit_logs ;
-- background_jobs ;
-- system_settings.
+- assessment_records ;
+- messages ;
+- settings.
 
-## IA d’assistance
+Le backend sera le seul à écrire dans ce classeur. Les modifications manuelles directes seront limitées afin de préserver l’historique et la cohérence.
 
-L’IA sera intégrée plus tard derrière un service serveur contrôlé.
+Google Sheets fournit des opérations de lecture, d’écriture, d’ajout de lignes et de mises à jour groupées via son API. 
 
-Elle pourra :
+## Sécurité Google
 
-- résumer une candidature ;
-- extraire les compétences déclarées ;
-- repérer des incohérences ;
-- proposer des questions ;
-- aider à préparer un exercice ;
-- préparer une synthèse.
+L’intégration utilisera :
 
-Elle ne prendra jamais seule la décision finale et aucune clé d’IA ne sera exposée dans le frontend.
+- un compte Google dédié à MonarQue Group ;
+- un dossier Drive dédié au portail ;
+- OAuth 2.0 ;
+- les scopes les plus étroits possibles ;
+- aucun partage public ;
+- aucun lien « toute personne disposant du lien » ;
+- un refresh token stocké chiffré sur le VPS ;
+- rotation et révocation possibles ;
+- journalisation des opérations sensibles.
 
-## Ce que nous construisons réellement
+Google recommande d’utiliser les scopes les plus limités possibles et de privilégier drive.file lorsqu’il suffit pour les fichiers gérés par l’application.
 
-Nous ne construisons pas :
+L’application créera et gérera uniquement les fichiers de son dossier dédié. Elle ne demandera pas un accès général à tout le Drive.
 
-- notre propre base de données ;
-- notre propre serveur HTTP ;
-- notre propre protocole TLS ;
-- notre propre algorithme cryptographique ;
-- notre propre client e-mail ;
-- notre propre système de conteneurs.
+## Candidat et espace de suivi
 
-Nous construisons uniquement :
+Le candidat recevra :
 
-- le domaine métier MonarQue Collaboration ;
-- le modèle des candidatures ;
-- les règles de sélection ;
-- les évaluations ;
-- les espaces public, candidat et administrateur ;
-- les workflows ;
-- les intégrations nécessaires.
+- une référence de candidature ;
+- un lien sécurisé ;
+- un code à usage limité ;
+- les informations générales de suivi.
 
-## Risques
+Le backend vérifie le token, lit les données nécessaires dans Google Sheets et renvoie uniquement les informations autorisées.
 
-Cette architecture exige :
+Le candidat ne reçoit jamais :
 
-- un VPS correctement administré ;
-- des sauvegardes réellement testées ;
-- une surveillance ;
-- des mises à jour ;
-- une procédure de récupération ;
-- une bonne discipline de sécurité.
+- l’accès au classeur ;
+- l’accès au dossier Drive ;
+- un lien direct vers les fichiers internes ;
+- les notes d’évaluation ;
+- les observations privées.
 
-Un seul VPS sans sauvegarde externe serait insuffisant pour des données de candidats.
+## Documents et transferts
+
+Les fichiers seront envoyés directement vers Google Drive via le backend.
+
+Le backend devra :
+
+- contrôler le type MIME ;
+- limiter la taille ;
+- refuser les exécutables ;
+- générer un nom interne ;
+- utiliser l’upload résumable ;
+- vérifier la réponse Drive ;
+- enregistrer l’identifiant du fichier ;
+- ne pas conserver le fichier sur disque après transfert.
+
+L’API Google Drive prend en charge les uploads résumables, adaptés aux interruptions réseau et aux fichiers plus volumineux.
+
+## Ce qui reste sur le VPS
+
+Le VPS ne conservera pas les dossiers candidats.
+
+Il contiendra uniquement :
+
+- le code Next.js ;
+- le code NestJS ;
+- les images et assets publics ;
+- les secrets chiffrés ou injectés par environnement ;
+- les logs techniques minimisés ;
+- les fichiers temporaires immédiatement supprimés après traitement.
+
+Les logs ne devront jamais contenir :
+
+- CV ;
+- numéros de téléphone ;
+- adresse e-mail complète ;
+- contenu de candidature ;
+- documents ;
+- tokens d’accès.
+
+## Limites de cette architecture
+
+Google Sheets n’est pas une base de données classique.
+
+Cette approche convient à la V1 parce que :
+
+- le volume initial sera faible ;
+- le nombre d’administrateurs sera très limité ;
+- les écritures seront contrôlées par le backend ;
+- l’objectif est de ne pas stocker les données sur le VPS ;
+- les coûts supplémentaires doivent rester nuls.
+
+Elle deviendra insuffisante si :
+
+- le nombre de candidats augmente fortement ;
+- plusieurs évaluateurs écrivent simultanément ;
+- les recherches deviennent complexes ;
+- les évaluations deviennent nombreuses ;
+- les notifications nécessitent une file de traitement importante ;
+- l’historique devient volumineux.
+
+## Évolution prévue
+
+L’architecture doit isoler un StoragePort interne :
+
+- GoogleDriveSheetsStorage pour la V1 ;
+- PostgresStorage plus tard ;
+- éventuellement un autre stockage sécurisé si nécessaire.
+
+Le reste de l’application ne doit jamais dépendre directement des appels Google. Ainsi, une migration vers PostgreSQL ou un autre système restera possible sans réécrire le portail entier.
 
 ## Décision finale
 
-> **Next.js + NestJS + TypeScript + Prisma + PostgreSQL + Docker Compose + Caddy, entièrement auto-hébergés sur notre VPS.**
+Pour la première version :
 
-Cette architecture respecte notre objectif : ne payer aucun nouvel abonnement au lancement et conserver la maîtrise complète du système.
+> **Next.js + NestJS auto-hébergés sur le VPS, Google Drive privé pour les documents et Google Sheets privé pour les données structurées.**
+
+Cette solution respecte l’objectif de ne pas stocker les dossiers candidats sur le VPS et de ne pas ajouter d’abonnement au lancement.
