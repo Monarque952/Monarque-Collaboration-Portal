@@ -161,13 +161,20 @@ Les candidatures sont conservées 24 mois par défaut, sous réserve des règles
 
 Les consentements au traitement et au recontact sont séparés.
 
-## 10. Intégrations
+## 10. Intégrations et stockage
 
-- service d’e-mails transactionnels ;
-- Telegram optionnel pour notifications ;
-- Google Drive privé pour les documents ;
-- Firebase pour l’authentification, la base, le stockage, les fonctions serveur et la protection anti-abus ;
-- système d’IA d’assistance uniquement derrière des fonctions contrôlées.
+La V1 utilise uniquement les intégrations suivantes :
+
+- backend propriétaire NestJS ;
+- Google Sheets privé via API pour les candidatures structurées, les statuts, l’historique, les évaluations et les journaux ;
+- Google Drive privé via API pour les CV, pièces jointes, livrables et exports ;
+- service SMTP existant de MonarQue Group pour les e-mails transactionnels ;
+- Telegram Bot API uniquement pour les notifications secondaires facultatives ;
+- système d’IA d’assistance optionnel, derrière des fonctions contrôlées, sans clé exposée dans le client.
+
+Les documents doivent être téléversés directement vers Google Drive. Le backend ne conserve pas de copie candidate sur le disque du VPS. Les feuilles et dossiers Google restent privés : aucun accès direct aux feuilles ou au Drive n’est donné au candidat.
+
+Firebase, Supabase et les autres plateformes BaaS ne sont pas utilisés dans la V1.
 
 ## 11. Contraintes
 
@@ -178,4 +185,6 @@ Les consentements au traitement et au recontact sont séparés.
 - aucune décision définitive entièrement automatisée ;
 - aucune exposition publique des dossiers ;
 - aucune clé secrète dans le client ;
-- aucun lien de fichier candidat public.
+- aucun lien de fichier candidat public ;
+- aucune donnée candidate personnelle dans les journaux techniques ;
+- le compte Google dédié et les identifiants OAuth sont fournis par variables d’environnement ou gestionnaire de secrets, jamais par le dépôt.
