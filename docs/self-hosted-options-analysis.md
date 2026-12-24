@@ -1,109 +1,63 @@
 # Analyse des options d’infrastructure — décision finale
 
-## Question
-
-Peut-on éviter de construire toutes les briques techniques nous-mêmes, ne pas payer de nouvel abonnement au départ, héberger l’application sur notre VPS et ne pas stocker les données candidates sur ce VPS ?
-
 ## Décision
 
-Oui, mais la contrainte de stockage change l’architecture.
-
-Pour la V1, MonarQue Group retient une architecture propriétaire légère :
+La V1 retient :
 
 - Next.js et TypeScript pour le portail ;
 - NestJS et TypeScript pour l’API ;
-- Google Sheets privé pour les données structurées ;
-- Google Drive privé pour les documents ;
-- Docker Compose, Caddy et HTTPS sur le VPS ;
+- PostgreSQL sur le VPS pour les données structurées ;
+- Google Drive privé pour les fichiers ;
+- Docker Compose, Caddy et HTTPS ;
 - SMTP existant pour les e-mails ;
-- Telegram facultatif pour les notifications secondaires.
+- Telegram facultatif.
 
-Le VPS ne contient pas les dossiers candidats. Il contient seulement le code, les conteneurs, les secrets techniques, les fichiers statiques nécessaires et des journaux dépourvus de données personnelles.
+Le VPS contient PostgreSQL et les données structurées nécessaires au fonctionnement du portail. Il ne conserve pas les CV, pièces jointes ou autres fichiers candidats sur son disque applicatif. Ces fichiers sont téléversés vers Google Drive privé.
 
-## Pourquoi cette option est retenue
+## Pourquoi PostgreSQL est préférable à Google Sheets
 
-- elle respecte le refus de stocker les dossiers candidats sur le VPS ;
-- elle évite Firebase, Supabase et les autres BaaS ;
-- elle évite de construire immédiatement un système de stockage documentaire complet ;
-- elle utilise le compte Google dédié déjà choisi pour l’expérimentation interne ;
-- elle permet de commencer sans nouvel abonnement, sous réserve des services déjà disponibles ;
-- elle garde une séparation claire entre le domaine métier et le stockage ;
-- elle permet de remplacer Google Sheets plus tard par PostgreSQL sans réécrire toute l’application si le contrat StoragePort est respecté.
+- schéma relationnel clair ;
+- contraintes d’unicité et clés étrangères ;
+- transactions ;
+- recherches et filtres fiables ;
+- historique et audit mieux structurés ;
+- meilleure base pour les permissions et l’évolution du portail ;
+- migrations versionnées ;
+- moins de dépendance à une feuille manipulable manuellement.
 
-## Organisation Google V1
+Google Drive reste adapté aux documents, mais ne doit pas servir de base de données métier.
 
-Le compte Google dédié doit posséder un dossier privé racine, par exemple :
+## Alternatives écartées
 
-- MonarQue Collaboration Portal/
-  - Applications/
-  - Documents/
-  - Évaluations/
-  - Messages/
-  - Exports/
-  - Archives/
-
-Les noms de fichiers et dossiers doivent utiliser une référence technique de candidat, par exemple MC-2026-000001, plutôt que des informations personnelles lorsque cela est possible.
-
-Le classeur privé contient au minimum les onglets :
-
-- applications ;
-- candidate_contacts ;
-- application_events ;
-- assessment_records ;
-- messages ;
-- settings.
-
-Le compte et les identifiants OAuth ne sont jamais codés en dur dans le dépôt. Ils sont injectés par variables d’environnement ou par un gestionnaire de secrets.
-
-## Comparaison des alternatives écartées
-
-| Option | Raisons de non-sélection pour la V1 |
+| Option | Raisons de non-sélection |
 |---|---|
-| Firebase managé | dépendance managée et services additionnels à surveiller ; ne respecte pas la préférence de construire le système principal nous-mêmes |
-| Supabase Cloud Free | dépendance à une plateforme externe, limites et contrôle réduit sur le cycle de vie |
-| Supabase self-hosted | ajoute une plateforme complète à exploiter sur le VPS et suppose de stocker la base et les fichiers sur cette infrastructure |
-| Appwrite self-hosted | même problème d’exploitation d’une plateforme et de stockage principal sur le VPS |
-| Backend entièrement sans briques réutilisables | trop de temps consacré à l’infrastructure avant la valeur métier |
-| Google Drive/Sheets sans couche métier propriétaire | insuffisant pour les permissions, le parcours candidat, les évaluations et l’audit |
+| Firebase managé | dépendance BaaS et services managés non retenus |
+| Supabase Cloud Free | dépendance externe et contrôle réduit du cycle de vie |
+| Supabase self-hosted | plateforme supplémentaire à exploiter alors que nous voulons construire notre propre couche métier |
+| Appwrite self-hosted | même surcharge d’exploitation |
+| Google Sheets comme base principale | moins adapté aux relations, transactions, permissions et historique |
+| Fichiers candidats sur le VPS | contraire au choix de séparer base structurée et stockage documentaire |
+| Backend entièrement sans bibliothèques | temps excessif consacré aux briques techniques générales |
 
-## Limites acceptées
+## Contrat d’intégration fichier
 
-Google Sheets n’est pas une base de données définitive. La solution est acceptable pour une V1 à faible volume, à condition de :
+Chaque fichier possède un état : pending_upload, uploading, uploaded, upload_failed, pending_deletion ou deleted.
 
-- centraliser tous les accès derrière une API ;
-- ne jamais donner l’accès direct aux feuilles aux candidats ;
-- utiliser des identifiants techniques stables ;
-- appliquer des écritures idempotentes ;
-- enregistrer les événements importants ;
-- prévoir les limites de quota et les erreurs ;
-- effectuer des exports et sauvegardes contrôlés ;
-- isoler le stockage derrière une interface remplaçable ;
-- préparer une migration vers PostgreSQL lorsque le volume ou la complexité l’exige.
+Les téléversements sont idempotents et reprenables. Toute divergence entre PostgreSQL et Drive doit être détectable et réconciliable.
 
-## Coûts à surveiller
+## Sauvegardes et sécurité
 
-Cette décision évite un nouvel abonnement logiciel au lancement, mais elle ne rend pas tous les coûts nuls. Restent potentiellement :
+Avant l’ouverture publique :
 
-- VPS ;
-- domaine ;
-- messagerie et SMTP ;
-- sauvegardes ;
-- éventuel dépassement des quotas Google ;
-- intervention technique ;
-- service externe d’IA si activé.
+- sauvegardes PostgreSQL automatisées ;
+- restauration PostgreSQL testée ;
+- sauvegardes et contrôle des fichiers Drive ;
+- chiffrement des sauvegardes ;
+- port PostgreSQL non exposé publiquement ;
+- accès limité au backend ;
+- secrets hors dépôt ;
+- OAuth avec scopes minimaux ;
+- absence de partage public Drive ;
+- journalisation sans contenu personnel inutile.
 
-La mise en production ne doit pas être annoncée comme totalement gratuite sans vérifier les conditions et quotas des services réellement utilisés.
-
-## Condition de mise en production
-
-Avant l’ouverture publique, il faut vérifier :
-
-- sauvegardes et restauration du classeur et des fichiers ;
-- OAuth et scopes minimaux ;
-- absence de partage public ;
-- HTTPS et protection du VPS ;
-- rotation et stockage des secrets ;
-- reprise après indisponibilité de Google ;
-- suppression et archivage ;
-- journalisation sans données personnelles ;
-- tests de bout en bout avec données fictives.
+Cette architecture ne supprime pas tous les coûts potentiels : VPS, domaine, SMTP, sauvegardes et éventuels services externes restent à surveiller.
