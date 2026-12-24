@@ -1,136 +1,155 @@
 # Analyse de la stack technique
 
-## Décision recommandée
+## Décision actuelle
 
-Pour éviter de construire et maintenir inutilement une infrastructure complète, la stack recommandée pour la V1 est :
+MonarQue Group ne souhaite pas commencer avec un nouvel abonnement, même faible.
+
+La V1 doit donc être auto-hébergée sur un VPS déjà disponible et utiliser autant que possible des composants open source, gratuits ou déjà inclus dans les services existants.
+
+## Stack recommandée sans nouvel abonnement
 
 | Couche | Choix recommandé |
 |---|---|
 | Application | Next.js + TypeScript |
-| UI | Tailwind CSS + composants accessibles |
+| Interface | Tailwind CSS + composants accessibles |
 | Formulaires | React Hook Form + Zod |
-| Authentification candidat | Firebase Authentication, lien e-mail sans mot de passe |
-| Authentification admin | Firebase Authentication, accès Google réservé aux administrateurs |
-| Données | Cloud Firestore |
-| Fichiers temporaires et sécurisés | Cloud Storage for Firebase |
-| Logique serveur | Cloud Functions for Firebase en TypeScript |
-| Hébergement | Firebase App Hosting pour Next.js |
-| Protection anti-abus | Firebase App Check + règles Firebase |
-| E-mails transactionnels | fournisseur dédié via Cloud Functions |
-| Notifications Telegram | bot Telegram via Cloud Functions, facultatif |
-| Documents | synchronisation privée vers Google Drive |
+| Backend managé auto-hébergé | Supabase self-hosted |
+| Base de données | PostgreSQL fourni par Supabase |
+| Authentification | Supabase Auth avec magic link ou OTP e-mail |
+| Autorisations | PostgreSQL Row Level Security |
+| Fichiers | Supabase Storage auto-hébergé |
+| Fonctions serveur | Supabase Edge Functions ou service TypeScript conteneurisé |
+| Reverse proxy | Caddy |
+| HTTPS | Let’s Encrypt via Caddy |
+| E-mails | SMTP de la messagerie MonarQue déjà disponible |
+| Notifications | Telegram Bot API |
+| Documents | stockage privé du VPS au lancement ; Google Drive en intégration ultérieure |
 | Tests | Vitest, Testing Library, Playwright |
-| CI/CD | GitHub Actions limité aux contrôles nécessaires + déploiement Firebase |
+| Déploiement | Docker Compose sur le VPS |
+| Code | GitHub Free |
 
-## Pourquoi Firebase
+## Pourquoi Supabase self-hosted
 
-Firebase regroupe les briques nécessaires :
+Supabase fournit déjà :
 
-- authentification sans mot de passe par lien e-mail ;
-- base Firestore ;
-- stockage de fichiers ;
-- fonctions serveur ;
-- hébergement Next.js ;
-- règles de sécurité ;
+- PostgreSQL ;
+- authentification ;
+- magic links et OTP ;
+- Row Level Security ;
+- stockage ;
+- APIs ;
+- Realtime ;
+- Edge Functions ;
+- interface Studio.
+
+Cette combinaison évite de créer nous-mêmes l’authentification, la base, les APIs de base et le stockage. PostgreSQL est particulièrement adapté aux dossiers candidats, aux évaluations, aux statuts, aux relations entre domaines et aux journaux d’audit.
+
+Supabase documente une installation Docker officielle. Pour une petite ou moyenne production, la documentation indique un minimum de 4 Go de RAM, 2 CPU et 40 Go SSD, avec une recommandation de 8 Go de RAM, 4 CPU et 80 Go SSD pour un environnement plus confortable.
+
+## Ce que l’auto-hébergement ne supprime pas
+
+Même avec Supabase, MonarQue Group devra gérer :
+
+- les mises à jour ;
+- le pare-feu ;
+- les certificats HTTPS ;
+- les sauvegardes ;
+- la restauration ;
+- la surveillance ;
+- la rotation des secrets ;
+- les incidents ;
+- les migrations ;
+- la sécurité du VPS ;
+- la capacité disque et mémoire.
+
+L’auto-hébergement ne rend donc pas le projet gratuit au sens absolu. Il évite surtout de commencer avec un nouvel abonnement logiciel.
+
+## E-mails
+
+Nous utiliserons l’adresse professionnelle et le SMTP déjà disponibles chez MonarQue Group.
+
+Aucun nouveau service transactionnel ne sera ajouté dans la V1.
+
+Cette solution devra être testée pour :
+
+- la délivrabilité ;
+- les limites d’envoi ;
+- SPF ;
+- DKIM ;
+- DMARC ;
+- les liens d’accès candidat ;
+- les accusés de réception ;
+- les notifications de statut.
+
+Si la délivrabilité est insuffisante, un service spécialisé pourra être ajouté plus tard, mais ce ne sera pas une dépendance initiale.
+
+## Documents candidats
+
+Pour éviter de dépendre immédiatement d’un nouveau service cloud :
+
+- les fichiers seront stockés dans Supabase Storage sur le VPS ;
+- les buckets seront privés ;
+- les liens seront temporaires et contrôlés ;
+- les extensions et tailles seront limitées ;
+- les fichiers seront associés à un candidat dans PostgreSQL ;
+- les sauvegardes seront séparées du VPS principal.
+
+Google Drive pourra être ajouté ultérieurement comme archive ou copie secondaire. Il ne doit pas être la base de vérité.
+
+## Telegram
+
+Telegram sera utilisé comme canal secondaire de notification.
+
+Le Bot API Telegram est gratuit. Le système ne devra jamais considérer Telegram comme le canal officiel : l’e-mail reste prioritaire.
+
+## Sécurité minimale obligatoire
+
+Avant toute ouverture publique :
+
+- accès SSH par clé ;
+- authentification root désactivée ;
+- pare-feu actif ;
+- ports publics limités ;
+- HTTPS obligatoire ;
+- secrets hors du dépôt ;
+- séparation des environnements ;
+- sauvegardes automatiques ;
+- restauration testée ;
+- monitoring de disponibilité ;
+- limites d’upload ;
 - protection anti-abus ;
-- intégration native avec Google Cloud.
+- journal d’audit ;
+- permissions PostgreSQL vérifiées.
 
-Firebase documente l’authentification par lien e-mail, qui vérifie aussi l’adresse e-mail et évite la gestion des mots de passe. Firestore peut fonctionner avec Authentication et Security Rules dans une architecture serverless. Cloud Storage fournit les contrôles de sécurité et la reprise des transferts interrompus. Cloud Functions permet d’exécuter la logique serveur sans gérer de serveur permanent.
+## Supabase self-hosted contre Appwrite self-hosted
 
-## Pourquoi ne pas utiliser Supabase pour la V1
+Appwrite est également une option crédible. Il fournit l’authentification, la base, le stockage, les fonctions, la messagerie et le temps réel, avec une installation Docker documentée.
 
-Supabase est une alternative sérieuse et serait probablement meilleur si le portail devenait très relationnel ou nécessitait rapidement des rapports SQL complexes. PostgreSQL et Row Level Security sont particulièrement adaptés aux données structurées et aux permissions.
+Nous retenons néanmoins Supabase pour ce projet parce que :
 
-Cependant, pour cette V1 :
+- les données de candidatures et d’évaluations sont relationnelles ;
+- PostgreSQL facilite les recherches et rapports ;
+- Row Level Security est adapté aux permissions ;
+- la structure pourra évoluer vers MonarQue Connect ;
+- la migration vers Supabase Cloud ou PostgreSQL classique reste possible.
 
-- Firebase couvre plus directement l’authentification, le stockage, les fonctions et l’hébergement dans le même écosystème ;
-- le volume initial attendu ne justifie pas encore une architecture SQL plus lourde ;
-- la priorité est de réduire le temps d’infrastructure ;
-- les données peuvent être modélisées avec des collections strictement typées et des fonctions d’accès centralisées.
+Appwrite pourra être réévalué si sa simplicité opérationnelle devient plus importante que la profondeur du modèle relationnel.
 
-Supabase devra être réévalué si les besoins de reporting, de recherche et de relations entre évaluations deviennent complexes. Le code métier devra donc être isolé derrière des services pour éviter un verrouillage excessif.
+## Décision finale provisoire
 
-## Google Drive
+La stack retenue pour la V1 sans nouvel abonnement est :
 
-Google Drive ne doit pas être la base de vérité du portail.
+> **Next.js + TypeScript + Supabase self-hosted + PostgreSQL + Caddy + Docker Compose + SMTP MonarQue existant + Telegram Bot API.**
 
-Recommandation :
+Nous ne devons pas commencer le développement avant d’avoir vérifié :
 
-- Firestore conserve le dossier candidat et les métadonnées ;
-- Cloud Storage reçoit et sécurise temporairement le fichier ;
-- une Cloud Function synchronise le fichier vers un dossier privé Drive ;
-- l’identifiant Drive et l’état de synchronisation sont enregistrés ;
-- une erreur Drive ne doit pas faire perdre la candidature ;
-- aucun fichier n’est rendu public.
+- les ressources exactes du VPS ;
+- la disponibilité de Docker ;
+- la capacité disque ;
+- la possibilité de créer des sauvegardes hors du conteneur ;
+- le fonctionnement SMTP de l’adresse professionnelle ;
+- le domaine ou sous-domaine disponible.
 
-La synchronisation utilisera l’API Drive côté serveur avec OAuth correctement configuré. Les fichiers volumineux utiliseront l’upload résumable.
+## Condition de révision
 
-## Authentification et autorisation
-
-### Candidats
-
-- pas de mot de passe ;
-- lien e-mail à usage contrôlé ;
-- code de récupération ;
-- session courte et révocable ;
-- accès limité à son propre dossier.
-
-### Administrateurs
-
-- compte Google autorisé explicitement ;
-- rôle interne vérifié côté serveur ;
-- permissions séparées dès la V1 ;
-- journalisation des actions sensibles ;
-- aucune confiance accordée uniquement au frontend.
-
-## Modèle de données initial
-
-Collections principales :
-
-- applications
-- candidateProfiles
-- candidateDocuments
-- candidateMessages
-- applicationEvents
-- assessmentAssignments
-- assessmentSubmissions
-- assessmentReviews
-- evaluationTemplates
-- collaborationDomains
-- notifications
-- adminUsers
-- auditLogs
-- systemSettings
-
-Les opérations sensibles passent par Cloud Functions. Les règles Firestore et Storage refusent par défaut tout accès non explicitement autorisé.
-
-## IA d’assistance
-
-L’IA ne sera pas appelée directement depuis le navigateur avec une clé secrète.
-
-Une fonction serveur contrôlée pourra :
-
-- résumer une candidature ;
-- extraire les compétences déclarées ;
-- comparer les preuves fournies aux exigences ;
-- proposer des questions personnalisées ;
-- aider à préparer un exercice ;
-- signaler des incohérences ;
-- préparer une synthèse pour revue humaine.
-
-Toute recommandation IA devra rester identifiable comme recommandation et être validée par Ameno Kizele.
-
-## Risques à maîtriser
-
-- mauvaise configuration des règles Firebase ;
-- exposition accidentelle des documents ;
-- coûts imprévus des fonctions ou des e-mails ;
-- dépendance à Firebase ;
-- abus du formulaire public ;
-- envoi massif de candidatures ;
-- intégration Drive mal configurée ;
-- décision humaine influencée excessivement par un score IA.
-
-## Conclusion
-
-Pour ce portail précis, Firebase est le meilleur compromis initial entre vitesse, intégration et faible charge d’exploitation. Nous devons cependant conserver une architecture métier propre, des services d’accès isolés et des règles de sécurité strictes afin de pouvoir évoluer vers PostgreSQL/Supabase ou une autre infrastructure si les besoins le justifient.
+Si le VPS est trop limité ou si MonarQue Group ne peut pas assurer les sauvegardes et la maintenance, il faudra revenir à une solution managée. Dans ce cas, le coût récurrent sera le prix de la simplicité opérationnelle.
