@@ -27,11 +27,11 @@ Le portail ne doit collecter que les informations nécessaires pour comprendre l
 
 ## Stockage V1
 
-Les données structurées sont conservées dans un classeur Google Sheets privé et les fichiers dans un dossier Google Drive privé, administrés par le compte Google dédié configuré pour le portail.
+Les données structurées sont conservées dans PostgreSQL sur le VPS, et les fichiers dans un dossier Google Drive privé administré par le compte Google dédié configuré pour le portail.
 
 Le backend propriétaire est le seul intermédiaire entre les candidats, l’espace interne et Google. Les candidats ne reçoivent jamais d’accès direct au classeur ou au Drive.
 
-Le VPS ne doit pas conserver de dossier candidat, de CV ou de pièce jointe. Les fichiers sont téléversés directement vers Drive. Les journaux techniques ne doivent contenir ni nom, ni e-mail, ni téléphone, ni contenu de candidature.
+Le VPS ne doit pas conserver de CV ou de pièce jointe sur son disque. PostgreSQL y conserve les données structurées nécessaires, protégées par authentification, chiffrement, contrôle réseau et sauvegardes. Les fichiers sont téléversés directement vers Drive. Les journaux techniques ne doivent contenir ni nom, ni e-mail, ni téléphone, ni contenu de candidature.
 
 Le compte Google, le refresh token OAuth et les autres secrets sont fournis par variables d’environnement ou gestionnaire de secrets. Ils ne doivent jamais être écrits dans le dépôt.
 
