@@ -1,155 +1,151 @@
 # Analyse de la stack technique
 
-## Décision actuelle
+## Décision recommandée pour la V1
 
-MonarQue Group ne souhaite pas commencer avec un nouvel abonnement, même faible.
+MonarQue Group ne souhaite pas commencer avec un nouvel abonnement.
 
-La V1 doit donc être auto-hébergée sur un VPS déjà disponible et utiliser autant que possible des composants open source, gratuits ou déjà inclus dans les services existants.
+La meilleure configuration initiale est donc hybride :
 
-## Stack recommandée sans nouvel abonnement
+> **Next.js + TypeScript hébergé sur notre VPS, avec Supabase Cloud Free comme backend managé.**
+
+Cette solution évite :
+
+- un nouvel abonnement mensuel ;
+- l’administration de Supabase sur le VPS ;
+- la construction manuelle de l’authentification ;
+- la construction manuelle de la base de données ;
+- la construction manuelle du stockage ;
+- la maintenance de plusieurs conteneurs backend.
+
+## Stack V1
 
 | Couche | Choix recommandé |
 |---|---|
 | Application | Next.js + TypeScript |
 | Interface | Tailwind CSS + composants accessibles |
 | Formulaires | React Hook Form + Zod |
-| Backend managé auto-hébergé | Supabase self-hosted |
-| Base de données | PostgreSQL fourni par Supabase |
-| Authentification | Supabase Auth avec magic link ou OTP e-mail |
-| Autorisations | PostgreSQL Row Level Security |
-| Fichiers | Supabase Storage auto-hébergé |
-| Fonctions serveur | Supabase Edge Functions ou service TypeScript conteneurisé |
-| Reverse proxy | Caddy |
-| HTTPS | Let’s Encrypt via Caddy |
-| E-mails | SMTP de la messagerie MonarQue déjà disponible |
+| Hébergement frontend | VPS MonarQue |
+| Backend | Supabase Cloud Free |
+| Base de données | PostgreSQL Supabase |
+| Authentification | Supabase Auth avec magic link ou OTP |
+| Autorisations | Row Level Security |
+| Fichiers | Supabase Storage Free |
+| Logique serveur | Supabase Edge Functions ou fonctions côté serveur Next.js |
+| E-mails | SMTP MonarQue existant via Supabase |
 | Notifications | Telegram Bot API |
-| Documents | stockage privé du VPS au lancement ; Google Drive en intégration ultérieure |
 | Tests | Vitest, Testing Library, Playwright |
-| Déploiement | Docker Compose sur le VPS |
 | Code | GitHub Free |
+| Documents | Supabase Storage au lancement ; Google Drive plus tard |
 
-## Pourquoi Supabase self-hosted
+## Ce que le plan gratuit Supabase permet
 
-Supabase fournit déjà :
+Le plan Free fournit actuellement :
 
-- PostgreSQL ;
-- authentification ;
-- magic links et OTP ;
+- deux projets actifs ;
+- 500 Mo de base de données par projet ;
+- 1 Go de stockage ;
+- 5 Go d’egress ;
+- 50 000 utilisateurs actifs mensuels ;
+- 500 000 invocations Edge Functions ;
+- 50 Mo de taille maximale par fichier ;
+- SMTP personnalisé ;
 - Row Level Security ;
-- stockage ;
-- APIs ;
-- Realtime ;
-- Edge Functions ;
-- interface Studio.
+- authentification et API.
 
-Cette combinaison évite de créer nous-mêmes l’authentification, la base, les APIs de base et le stockage. PostgreSQL est particulièrement adapté aux dossiers candidats, aux évaluations, aux statuts, aux relations entre domaines et aux journaux d’audit.
+Ces limites sont suffisantes pour une première version du portail si les candidatures et les fichiers restent raisonnables. genui{"citation":{"ref":"turn333118698search0"}}
 
-Supabase documente une installation Docker officielle. Pour une petite ou moyenne production, la documentation indique un minimum de 4 Go de RAM, 2 CPU et 40 Go SSD, avec une recommandation de 8 Go de RAM, 4 CPU et 80 Go SSD pour un environnement plus confortable.
+## Limites importantes
 
-## Ce que l’auto-hébergement ne supprime pas
+Le projet gratuit peut être mis en pause après une période d’inactivité. Supabase indique également que les sauvegardes téléchargeables ne sont pas disponibles sur le plan Free. Il n’y a pas de garantie de disponibilité comparable à un plan de production payant. genui{"refs":["turn333118698search3","turn333118698search8"]}
 
-Même avec Supabase, MonarQue Group devra gérer :
+Nous devons donc :
 
-- les mises à jour ;
-- le pare-feu ;
-- les certificats HTTPS ;
-- les sauvegardes ;
-- la restauration ;
-- la surveillance ;
-- la rotation des secrets ;
-- les incidents ;
-- les migrations ;
-- la sécurité du VPS ;
-- la capacité disque et mémoire.
+- exporter régulièrement la base vers le VPS ;
+- conserver des sauvegardes indépendantes ;
+- surveiller l’état du projet ;
+- prévoir une restauration vers un nouveau projet ;
+- ne pas considérer Supabase Free comme une infrastructure définitive sans sauvegarde externe.
 
-L’auto-hébergement ne rend donc pas le projet gratuit au sens absolu. Il évite surtout de commencer avec un nouvel abonnement logiciel.
+## Hébergement frontend sur le VPS
+
+Le VPS hébergera uniquement :
+
+- l’application Next.js ;
+- le reverse proxy ;
+- éventuellement les tâches planifiées de sauvegarde ;
+- les outils de monitoring légers.
+
+Supabase hébergera :
+
+- la base ;
+- l’authentification ;
+- le stockage ;
+- les fonctions ;
+- les APIs.
+
+C’est beaucoup moins lourd que d’héberger toute la stack Supabase sur notre VPS.
 
 ## E-mails
 
-Nous utiliserons l’adresse professionnelle et le SMTP déjà disponibles chez MonarQue Group.
+Supabase permet de configurer un SMTP personnalisé sur le plan Free. Nous utiliserons l’adresse professionnelle déjà disponible chez MonarQue Group.
 
-Aucun nouveau service transactionnel ne sera ajouté dans la V1.
+L’envoi devra être vérifié avec :
 
-Cette solution devra être testée pour :
-
-- la délivrabilité ;
-- les limites d’envoi ;
 - SPF ;
 - DKIM ;
 - DMARC ;
 - les liens d’accès candidat ;
 - les accusés de réception ;
-- les notifications de statut.
+- les notifications de statut ;
+- les limites horaires d’envoi.
 
-Si la délivrabilité est insuffisante, un service spécialisé pourra être ajouté plus tard, mais ce ne sera pas une dépendance initiale.
+Le plan Free applique des limites d’envoi ; elles devront être surveillées avant l’ouverture publique. genui{"citation":{"ref":"turn333118698search3"}}
 
 ## Documents candidats
 
-Pour éviter de dépendre immédiatement d’un nouveau service cloud :
+Les fichiers seront stockés dans Supabase Storage avec :
 
-- les fichiers seront stockés dans Supabase Storage sur le VPS ;
-- les buckets seront privés ;
-- les liens seront temporaires et contrôlés ;
-- les extensions et tailles seront limitées ;
-- les fichiers seront associés à un candidat dans PostgreSQL ;
-- les sauvegardes seront séparées du VPS principal.
+- bucket privé ;
+- règles RLS ;
+- taille maximale contrôlée ;
+- types MIME contrôlés ;
+- URLs temporaires ;
+- métadonnées liées au candidat ;
+- export de sauvegarde vers le VPS.
 
-Google Drive pourra être ajouté ultérieurement comme archive ou copie secondaire. Il ne doit pas être la base de vérité.
+Google Drive ne sera pas nécessaire pour lancer la V1. Il pourra devenir une archive secondaire lorsque la plateforme recevra régulièrement des candidatures.
 
-## Telegram
+## Comparaison avec l’auto-hébergement complet
 
-Telegram sera utilisé comme canal secondaire de notification.
+| Critère | Supabase Cloud Free | Supabase self-hosted |
+|---|---|---|
+| Nouvel abonnement | Aucun au départ | Aucun au départ |
+| Maintenance backend | Supabase | MonarQue Group |
+| Installation | Très rapide | Docker et configuration VPS |
+| Sauvegardes | À organiser nous-mêmes | À organiser nous-mêmes |
+| Risque de pause | Oui | Non, si le VPS reste disponible |
+| Contrôle des données | Moins direct | Total |
+| Charge technique | Faible | Élevée |
+| Adapté à la V1 | Oui | Oui, mais seulement si le VPS est bien administré |
 
-Le Bot API Telegram est gratuit. Le système ne devra jamais considérer Telegram comme le canal officiel : l’e-mail reste prioritaire.
+## Décision finale
 
-## Sécurité minimale obligatoire
+Pour commencer sans nouvel abonnement, nous retenons :
 
-Avant toute ouverture publique :
+> **Next.js + TypeScript sur notre VPS + Supabase Cloud Free + SMTP MonarQue + Telegram Bot API.**
 
-- accès SSH par clé ;
-- authentification root désactivée ;
-- pare-feu actif ;
-- ports publics limités ;
-- HTTPS obligatoire ;
-- secrets hors du dépôt ;
-- séparation des environnements ;
-- sauvegardes automatiques ;
-- restauration testée ;
-- monitoring de disponibilité ;
-- limites d’upload ;
-- protection anti-abus ;
-- journal d’audit ;
-- permissions PostgreSQL vérifiées.
+Nous ne retenons pas Firebase pour la V1, car Firebase App Hosting exige le plan Blaze avec un moyen de paiement associé.
 
-## Supabase self-hosted contre Appwrite self-hosted
+Nous ne retenons pas non plus Supabase self-hosted dans la première étape, car la version Cloud Free réduit encore davantage le travail d’infrastructure.
 
-Appwrite est également une option crédible. Il fournit l’authentification, la base, le stockage, les fonctions, la messagerie et le temps réel, avec une installation Docker documentée.
+## Condition de migration
 
-Nous retenons néanmoins Supabase pour ce projet parce que :
+Nous migrerons vers Supabase Pro ou Supabase self-hosted uniquement si :
 
-- les données de candidatures et d’évaluations sont relationnelles ;
-- PostgreSQL facilite les recherches et rapports ;
-- Row Level Security est adapté aux permissions ;
-- la structure pourra évoluer vers MonarQue Connect ;
-- la migration vers Supabase Cloud ou PostgreSQL classique reste possible.
-
-Appwrite pourra être réévalué si sa simplicité opérationnelle devient plus importante que la profondeur du modèle relationnel.
-
-## Décision finale provisoire
-
-La stack retenue pour la V1 sans nouvel abonnement est :
-
-> **Next.js + TypeScript + Supabase self-hosted + PostgreSQL + Caddy + Docker Compose + SMTP MonarQue existant + Telegram Bot API.**
-
-Nous ne devons pas commencer le développement avant d’avoir vérifié :
-
-- les ressources exactes du VPS ;
-- la disponibilité de Docker ;
-- la capacité disque ;
-- la possibilité de créer des sauvegardes hors du conteneur ;
-- le fonctionnement SMTP de l’adresse professionnelle ;
-- le domaine ou sous-domaine disponible.
-
-## Condition de révision
-
-Si le VPS est trop limité ou si MonarQue Group ne peut pas assurer les sauvegardes et la maintenance, il faudra revenir à une solution managée. Dans ce cas, le coût récurrent sera le prix de la simplicité opérationnelle.
+- le projet gratuit devient trop limité ;
+- la mise en pause devient inacceptable ;
+- le stockage dépasse 1 Go ;
+- les fichiers dépassent régulièrement 50 Mo ;
+- les besoins de sauvegarde et de disponibilité augmentent ;
+- le nombre de candidats devient important ;
+- MonarQue Group veut reprendre la maîtrise complète des données.
