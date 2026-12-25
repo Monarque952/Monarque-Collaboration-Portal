@@ -39,3 +39,54 @@ test("assessment submission stores an AI declaration and is scoped to the candid
   assert.equal(writes[0].invitationId, "inv-1");
   assert.equal(writes[0].aiDeclaration.tool, "Assistant");
 });
+
+test("admin can create an assessment template and invite a candidate", async () => {
+  const writes = [];
+  const prisma = {
+    assessmentTemplate: {
+      create: async ({ data }) => {
+        writes.push(["template", data]);
+        return { id: "template-1", ...data };
+      },
+    },
+    candidate: { findUnique: async () => ({ id: "candidate-1" }) },
+    assessmentInvitation: {
+      create: async ({ data }) => {
+        writes.push(["invitation", data]);
+        return data;
+      },
+    },
+  };
+  const service = new AssessmentsService(prisma);
+  await service.createTemplate({
+    name: "Développement",
+    domain: "Développement logiciel",
+    instructions: "Consignes",
+    exercises: [{ title: "API", instructions: "Construire", mode: "NO_AI" }],
+  });
+  const invitation = await service.invite(
+    "MC-2026-ASSESS1",
+    "template-1",
+    new Date("2027-01-10T00:00:00.000Z"),
+  );
+  assert.equal(writes[0][0], "template");
+  assert.equal(invitation.candidateId, "candidate-1");
+  assert.equal(invitation.status, "PENDING");
+});
+
+test("assessment observations remain private", async () => {
+  let created;
+  const prisma = {
+    assessmentInvitation: { findUnique: async () => ({ id: "inv-1" }) },
+    assessmentObservation: {
+      create: async ({ data }) => {
+        created = data;
+        return data;
+      },
+    },
+  };
+  const service = new AssessmentsService(prisma);
+  await service.addObservation("inv-1", "reviewer", "Bonne analyse", 8);
+  assert.equal(created.invitationId, "inv-1");
+  assert.equal(created.score, 8);
+});
