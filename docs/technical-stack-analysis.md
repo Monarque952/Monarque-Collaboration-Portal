@@ -10,24 +10,24 @@ PostgreSQL devient la source principale des données structurées. Google Drive 
 
 ## Stack V1
 
-| Couche | Choix |
-|---|---|
-| Frontend | Next.js + TypeScript |
-| Backend | NestJS + TypeScript |
-| UI | Tailwind CSS |
-| Validation | Zod |
-| Base structurée | PostgreSQL sur le VPS |
-| Stockage documentaire | Google Drive API |
-| ORM | Prisma |
+| Couche                    | Choix                                 |
+| ------------------------- | ------------------------------------- |
+| Frontend                  | Next.js + TypeScript                  |
+| Backend                   | NestJS + TypeScript                   |
+| UI                        | Tailwind CSS                          |
+| Validation                | Zod                                   |
+| Base structurée           | PostgreSQL sur le VPS                 |
+| Stockage documentaire     | Google Drive API                      |
+| ORM                       | Prisma                                |
 | Authentification candidat | Tokens e-mail internes à usage unique |
-| Authentification admin | Compte Google autorisé |
-| E-mails | SMTP MonarQue existant |
-| Notifications | Telegram Bot API facultatif |
-| Reverse proxy | Caddy |
-| HTTPS | Let’s Encrypt |
-| Déploiement | Docker Compose |
-| Tests | Vitest, Testing Library, Playwright |
-| Code | GitHub Free |
+| Authentification admin    | Compte Google autorisé                |
+| E-mails                   | SMTP MonarQue existant                |
+| Notifications             | Telegram Bot API facultatif           |
+| Reverse proxy             | Caddy                                 |
+| HTTPS                     | Let’s Encrypt                         |
+| Déploiement               | Docker Compose                        |
+| Tests                     | Vitest, Testing Library, Playwright   |
+| Code                      | GitHub Free                           |
 
 ## Répartition des responsabilités
 
