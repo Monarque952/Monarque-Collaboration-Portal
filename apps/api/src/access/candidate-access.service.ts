@@ -51,6 +51,13 @@ export class CandidateAccessService {
       expiresAt,
     });
 
+    await this.prisma.auditEvent?.create({
+      data: {
+        candidateId: candidate.id,
+        eventType: "CANDIDATE_ACCESS_CODE_REQUESTED",
+      },
+    });
+
     return { accepted: true };
   }
 
