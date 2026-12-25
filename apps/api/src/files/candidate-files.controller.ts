@@ -31,6 +31,16 @@ export class CandidateFilesController {
     FileInterceptor("file", {
       storage: memoryStorage(),
       limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        const allowed = new Set([
+          "application/pdf",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "image/jpeg",
+          "image/png",
+        ]);
+        callback(null, allowed.has(file.mimetype));
+      },
     }),
   )
   async upload(
