@@ -26,6 +26,11 @@ export class CandidatesService {
     ) {
       throw new BadRequestException("Le consentement PROCESSING est requis");
     }
+    if (!dto.nonSalaryAcknowledged) {
+      throw new BadRequestException(
+        "La compréhension du modèle non salarié est requise",
+      );
+    }
     const normalizedEmail = dto.email.trim().toLowerCase();
     const existing = await this.prisma.candidate.findFirst({
       where: {
@@ -55,7 +60,7 @@ export class CandidatesService {
         collaborationType: dto.collaborationType?.trim(),
         summary: dto.summary.trim(),
         aiUseDeclaration: dto.aiUseDeclaration?.trim(),
-        nonSalaryAcknowledged: true,
+        nonSalaryAcknowledged: dto.nonSalaryAcknowledged,
         applications: {
           create: {
             type: dto.applicationType ?? "SPONTANEOUS",

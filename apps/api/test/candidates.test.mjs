@@ -25,6 +25,7 @@ test("candidate creation stores the public application contract", async () => {
     lastName: "Test",
     email: " AMINA@EXAMPLE.COM ",
     primaryDomain: "Développement logiciel",
+    nonSalaryAcknowledged: true,
     summary:
       "Une présentation suffisamment longue pour respecter la validation.",
     secondaryDomains: ["Qualité"],
@@ -68,6 +69,7 @@ test("candidate creation preserves a targeted application type and referral data
     lastName: "Target",
     email: "amina.target@example.com",
     applicationType: "TARGETED",
+    nonSalaryAcknowledged: true,
     primaryDomain: "Qualité et tests",
     summary:
       "Une présentation suffisamment longue pour respecter la validation.",
@@ -98,6 +100,7 @@ test("candidate creation rejects a duplicate active email", async () => {
       lastName: "Duplicate",
       email: " AMINA.DUPLICATE@EXAMPLE.COM ",
       primaryDomain: "Développement logiciel",
+      nonSalaryAcknowledged: true,
       summary:
         "Une présentation suffisamment longue pour respecter la validation.",
       consents: [{ kind: "PROCESSING", version: "v1" }],
@@ -129,6 +132,7 @@ test("candidate creation sends a receipt when an email sender is configured", as
     lastName: "Receipt",
     email: "receipt@example.com",
     primaryDomain: "Produit",
+    nonSalaryAcknowledged: true,
     summary:
       "Une présentation suffisamment longue pour respecter la validation.",
     consents: [{ kind: "PROCESSING", version: "v1" }],
@@ -141,6 +145,34 @@ test("candidate creation sends a receipt when an email sender is configured", as
       receivedAt: new Date("2026-12-25T00:00:00.000Z"),
     },
   ]);
+});
+
+test("candidate creation rejects an unacknowledged non-salary model", async () => {
+  const prisma = {
+    candidate: {
+      findFirst: async () => null,
+      findUnique: async () => null,
+      create: async () => ({
+        reference: "MC-2026-UNACK1",
+        status: "RECEIVED",
+        createdAt: new Date(),
+      }),
+    },
+  };
+  const service = new CandidatesService(prisma);
+
+  await assert.rejects(
+    service.create({
+      firstName: "Amina",
+      lastName: "Unacknowledged",
+      email: "unacknowledged@example.com",
+      primaryDomain: "Produit",
+      summary:
+        "Une présentation suffisamment longue pour respecter la validation.",
+      consents: [{ kind: "PROCESSING", version: "v1" }],
+    }),
+    /modèle non salarié/i,
+  );
 });
 
 test("public status never returns private candidate fields", async () => {

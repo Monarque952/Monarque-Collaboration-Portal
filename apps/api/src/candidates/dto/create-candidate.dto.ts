@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
 import {
   IsArray,
+  IsBoolean,
   IsEmail,
   IsInt,
   IsIn,
@@ -40,6 +41,9 @@ export class CreateCandidateDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @IsBoolean()
+  nonSalaryAcknowledged!: boolean;
 
   @IsOptional()
   @IsIn(["TARGETED", "SPONTANEOUS", "RECOMMENDATION"])
