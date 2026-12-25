@@ -1,0 +1,1 @@
+ALTER TABLE "CandidateFile" ALTER COLUMN "driveFileId" DROP NOT NULL;

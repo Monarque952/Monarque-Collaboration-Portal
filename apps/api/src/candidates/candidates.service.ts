@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { CandidateStatus } from "@prisma/client";
 import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { PrismaService } from "../prisma/prisma.service";
+import { UpdateCandidateDto } from "./dto/update-candidate.dto";
 
 const PUBLIC_STATUSES = new Set<CandidateStatus>([
   CandidateStatus.RECEIVED,
@@ -19,6 +24,13 @@ export class CandidatesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateCandidateDto) {
+    if (
+      !dto.consents.some(
+        (consent) => consent.kind.trim().toUpperCase() === "PROCESSING",
+      )
+    ) {
+      throw new BadRequestException("Le consentement PROCESSING est requis");
+    }
     const reference = await this.createUniqueReference();
     const candidate = await this.prisma.candidate.create({
       data: {
@@ -81,6 +93,74 @@ export class CandidatesService {
       receivedAt: candidate.createdAt,
       updatedAt: candidate.updatedAt,
     };
+  }
+
+  async getMine(candidateId: string, reference: string) {
+    const candidate = await this.prisma.candidate.findFirst({
+      where: { id: candidateId, reference },
+      select: {
+        reference: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        city: true,
+        preferredCommunication: true,
+        declaredLevel: true,
+        availability: true,
+        collaborationType: true,
+        summary: true,
+        aiUseDeclaration: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    if (!candidate) throw new NotFoundException("Candidature introuvable");
+    return candidate;
+  }
+
+  async updateMine(
+    candidateId: string,
+    reference: string,
+    dto: UpdateCandidateDto,
+  ) {
+    const candidate = await this.prisma.candidate.findFirst({
+      where: { id: candidateId, reference },
+      select: { id: true },
+    });
+    if (!candidate) throw new NotFoundException("Candidature introuvable");
+    return this.prisma.candidate.update({
+      where: { id: candidate.id },
+      data: Object.fromEntries(
+        Object.entries(dto).map(([key, value]) => [
+          key,
+          typeof value === "string" ? value.trim() : value,
+        ]),
+      ),
+      select: { reference: true, updatedAt: true },
+    });
+  }
+
+  async requestDeletion(candidateId: string, reference: string) {
+    const candidate = await this.prisma.candidate.findFirst({
+      where: { id: candidateId, reference },
+      select: { id: true },
+    });
+    if (!candidate) throw new NotFoundException("Candidature introuvable");
+    await this.prisma.$transaction([
+      this.prisma.candidate.update({
+        where: { id: candidate.id },
+        data: { deletionRequestedAt: new Date() },
+      }),
+      this.prisma.auditEvent.create({
+        data: {
+          candidateId: candidate.id,
+          eventType: "CANDIDATE_DELETION_REQUESTED",
+        },
+      }),
+    ]);
+    return { requested: true };
   }
 
   private async createUniqueReference(): Promise<string> {

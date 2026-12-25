@@ -54,10 +54,12 @@ export class CandidateAccessService {
     return { accepted: true };
   }
 
-  async verifyCode(email: string, code: string) {
+  async verifyCode(reference: string, email: string, code: string) {
     const candidate = await this.prisma.candidate.findFirst({
-      where: { email: email.trim().toLowerCase() },
-      orderBy: { createdAt: "desc" },
+      where: {
+        reference: reference.trim(),
+        email: email.trim().toLowerCase(),
+      },
       select: { id: true },
     });
     if (!candidate) throw new UnauthorizedException("Code invalide ou expiré");
@@ -116,6 +118,14 @@ export class CandidateAccessService {
       data: { lastUsedAt: new Date() },
     });
     return { candidateId: session.candidateId };
+  }
+
+  async revoke(token: string): Promise<{ revoked: true }> {
+    await this.prisma.candidateSession.updateMany({
+      where: { tokenHash: this.hashSecret(token), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { revoked: true };
   }
 
   private hashSecret(value: string): string {

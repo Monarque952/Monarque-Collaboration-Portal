@@ -62,6 +62,9 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 ### Technique
 
 - [Analyse finale de la stack technique](docs/technical-stack-analysis.md)
+- [Contrats API V1](docs/api-contracts-v1.md)
+- [Configuration Google Drive V1](docs/google-drive-setup.md)
+- [Préparation OAuth Google production](docs/oauth-production-readiness.md)
 - [Analyse des options écartées](docs/self-hosted-options-analysis.md)
 - [Feuille de route V1](docs/roadmap-v1.md)
 - [Plan de développement phase par phase](docs/development-plan.md)

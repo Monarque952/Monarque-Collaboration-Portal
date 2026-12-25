@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CandidateFilesService } from "../dist/files/candidate-files.service.js";
+
+function createPrisma({ driveAvailable = true } = {}) {
+  const records = [];
+  const audits = [];
+  return {
+    records,
+    audits,
+    candidate: {
+      findFirst: async () => ({ id: "candidate-1" }),
+    },
+    candidateFile: {
+      create: async ({ data, select }) => {
+        const record = {
+          id: "file-1",
+          ...data,
+          createdAt: new Date("2026-12-25T00:00:00.000Z"),
+        };
+        records.push(record);
+        return select
+          ? Object.fromEntries(
+              Object.keys(select).map((key) => [key, record[key]]),
+            )
+          : record;
+      },
+      update: async ({ where, data }) => {
+        const record = records.find((item) => item.id === where.id);
+        Object.assign(record, data);
+        return record;
+      },
+      findUniqueOrThrow: async ({ where, select }) => {
+        const record = records.find((item) => item.id === where.id);
+        return Object.fromEntries(
+          Object.keys(select).map((key) => [key, record[key]]),
+        );
+      },
+    },
+    auditEvent: {
+      create: async ({ data }) => audits.push(data),
+    },
+    driveAvailable,
+  };
+}
+
+test("file upload records an available Drive-backed file", async () => {
+  const prisma = createPrisma();
+  const drive = {
+    uploadCandidateFile: async () => ({
+      driveFileId: "drive-file-1",
+      fileName: "candidate-1__resume.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 42,
+    }),
+  };
+  const service = new CandidateFilesService(prisma, drive);
+
+  const result = await service.upload({
+    candidateId: "candidate-1",
+    reference: "MC-2026-TEST",
+    originalname: "resume.pdf",
+    mimetype: "application/pdf",
+    size: 42,
+    buffer: Buffer.from("test"),
+  });
+
+  assert.equal(result.fileName, "candidate-1__resume.pdf");
+  assert.equal(prisma.records[0].status, "AVAILABLE");
+  assert.equal(prisma.records[0].driveFileId, "drive-file-1");
+  assert.equal(prisma.audits[0].eventType, "CANDIDATE_FILE_UPLOADED");
+});
+
+test("file upload retains a failed attempt for reconciliation", async () => {
+  const prisma = createPrisma();
+  const drive = {
+    uploadCandidateFile: async () => {
+      throw new Error("Drive unavailable");
+    },
+  };
+  const service = new CandidateFilesService(prisma, drive);
+
+  await assert.rejects(
+    service.upload({
+      candidateId: "candidate-1",
+      reference: "MC-2026-TEST",
+      originalname: "resume.pdf",
+      mimetype: "application/pdf",
+      size: 42,
+      buffer: Buffer.from("test"),
+    }),
+    /Drive unavailable/,
+  );
+
+  assert.equal(prisma.records[0].status, "UPLOAD_FAILED");
+  assert.equal(prisma.records[0].driveFileId, undefined);
+  assert.equal(prisma.audits[0].eventType, "CANDIDATE_FILE_UPLOAD_FAILED");
+});

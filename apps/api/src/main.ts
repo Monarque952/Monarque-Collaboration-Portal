@@ -3,7 +3,32 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 
 async function bootstrap(): Promise<void> {
+  const webOrigin = process.env.WEB_ORIGIN?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (
+    process.env.NODE_ENV === "production" &&
+    (!webOrigin || webOrigin.length === 0)
+  ) {
+    throw new Error("WEB_ORIGIN must be configured in production");
+  }
   const app = await NestFactory.create(AppModule);
+  app.enableCors({
+    origin: webOrigin ?? true,
+    credentials: false,
+  });
+  app.use(
+    (
+      request: { res: { setHeader: (name: string, value: string) => void } },
+      _response: unknown,
+      next: () => void,
+    ) => {
+      request.res.setHeader("X-Content-Type-Options", "nosniff");
+      request.res.setHeader("X-Frame-Options", "DENY");
+      request.res.setHeader("Referrer-Policy", "no-referrer");
+      next();
+    },
+  );
   app.enableShutdownHooks();
   app.setGlobalPrefix("api");
   app.useGlobalPipes(

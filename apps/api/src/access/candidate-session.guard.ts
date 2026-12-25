@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { CandidateAccessService } from "./candidate-access.service";
 
 type RequestWithCandidate = {
@@ -14,7 +19,7 @@ export class CandidateSessionGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<RequestWithCandidate>();
     const authorization = request.headers.authorization;
     const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token) return false;
+    if (!token) throw new UnauthorizedException("Session requise");
 
     const session = await this.access.authenticate(token);
     request.candidateId = session.candidateId;
