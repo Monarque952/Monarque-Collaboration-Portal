@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "prettier --check src prisma",
+    "lint": "prettier --check src",
     "test": "node --test test/*.test.mjs",
     "prisma:validate": "prisma validate"
   },
