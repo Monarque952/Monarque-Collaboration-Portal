@@ -18,8 +18,8 @@ enum CandidateStatus {
 }
 
 model Candidate {
-  id                     String          @id @default(cuid())
-  reference              String          @unique
+  id                     String                @id @default(cuid())
+  reference              String                @unique
   email                  String
   firstName              String
   lastName               String
@@ -31,13 +31,15 @@ model Candidate {
   collaborationType      String?
   summary                String?
   aiUseDeclaration       String?
-  status                 CandidateStatus @default(RECEIVED)
-  createdAt              DateTime        @default(now())
-  updatedAt              DateTime        @updatedAt
+  status                 CandidateStatus       @default(RECEIVED)
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
   applications           Application[]
   consents               Consent[]
   files                  CandidateFile[]
   auditEvents            AuditEvent[]
+  accessCodes            CandidateAccessCode[]
+  sessions               CandidateSession[]
 }
 
 model Application {
@@ -81,4 +83,30 @@ model AuditEvent {
   eventType   String
   occurredAt  DateTime   @default(now())
   metadata    Json?
+}
+
+model CandidateAccessCode {
+  id           String    @id @default(cuid())
+  candidateId  String
+  candidate    Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  codeHash     String
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  attemptCount Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  @@index([candidateId, expiresAt])
+}
+
+model CandidateSession {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([candidateId, expiresAt])
 }
