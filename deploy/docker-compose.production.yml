@@ -1,3 +1,5 @@
+name: monarque-collaboration-portal
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -44,3 +46,4 @@ services:
 
 volumes:
   portal-production-postgres:
+    name: deploy_portal-production-postgres
