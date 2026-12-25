@@ -36,7 +36,7 @@ export class GoogleDriveStorage {
     const drive = this.createDriveClient();
     const response = await drive.files.create({
       requestBody: {
-        name: `${input.candidateId}__${input.fileName}`,
+        name: `${input.candidateId}__${this.sanitizeFileName(input.fileName)}`,
         parents: [folderId],
       },
       media: {
@@ -73,5 +73,10 @@ export class GoogleDriveStorage {
     const auth = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
     auth.setCredentials({ refresh_token: refreshToken });
     return google.drive({ version: "v3", auth });
+  }
+
+  private sanitizeFileName(fileName: string): string {
+    const sanitized = fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 180);
+    return sanitized || "candidate-file";
   }
 }
