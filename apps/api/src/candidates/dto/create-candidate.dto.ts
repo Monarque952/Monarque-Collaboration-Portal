@@ -2,12 +2,15 @@ import { Type } from "class-transformer";
 import {
   IsArray,
   IsEmail,
+  IsInt,
   IsIn,
   IsOptional,
   IsString,
   IsUrl,
+  Max,
   MaxLength,
   MinLength,
+  Min,
   ValidateNested,
 } from "class-validator";
 
@@ -39,9 +42,19 @@ export class CreateCandidateDto {
   email!: string;
 
   @IsOptional()
+  @IsIn(["TARGETED", "SPONTANEOUS", "RECOMMENDATION"])
+  applicationType?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(30)
   phone?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(16)
+  @Max(120)
+  ageDeclared?: number;
 
   @IsOptional()
   @IsString()
@@ -87,6 +100,21 @@ export class CreateCandidateDto {
   @IsString()
   @MaxLength(2000)
   aiUseDeclaration?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  referralName?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  referralEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  profileData?: string;
 
   @IsOptional()
   @IsArray()

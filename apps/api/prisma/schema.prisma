@@ -10,10 +10,16 @@ datasource db {
 enum CandidateStatus {
   RECEIVED
   IN_REVIEW
+  INFORMATION_REQUESTED
   SHORTLISTED
+  EVALUATION_PENDING
   EVALUATION
+  EVALUATION_IN_PROGRESS
+  DISCUSSION_REQUESTED
   COLLABORATION_PROPOSED
   NOT_SELECTED
+  TO_RECONTACT
+  WITHDRAWN
   ARCHIVED
 }
 
@@ -26,11 +32,13 @@ model Candidate {
   city                   String?
   phone                  String?
   preferredCommunication String?
+  ageDeclared            Int?
   declaredLevel          String?
   availability           String?
   collaborationType      String?
   summary                String?
   aiUseDeclaration       String?
+  nonSalaryAcknowledged  Boolean               @default(false)
   status                 CandidateStatus       @default(RECEIVED)
   createdAt              DateTime              @default(now())
   updatedAt              DateTime              @updatedAt
@@ -51,6 +59,9 @@ model Application {
   primaryDomain    String
   secondaryDomains String[]
   portfolioUrls    String[]
+  referralName     String?
+  referralEmail    String?
+  profileData      Json?
   submittedAt      DateTime  @default(now())
   createdAt        DateTime  @default(now())
 }

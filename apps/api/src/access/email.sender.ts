@@ -9,6 +9,12 @@ export interface AccessCodeEmail {
   expiresAt: Date;
 }
 
+export interface ApplicationReceivedEmail {
+  recipient: string;
+  candidateReference: string;
+  receivedAt: Date;
+}
+
 @Injectable()
 export class EmailSender {
   private transporter?: Transporter;
@@ -33,6 +39,30 @@ export class EmailSender {
         `Il expire le ${message.expiresAt.toISOString()}.`,
         "",
         "Ce code est personnel. Ne le partagez avec personne.",
+      ].join("\n"),
+    });
+  }
+
+  async sendApplicationReceived(
+    message: ApplicationReceivedEmail,
+  ): Promise<void> {
+    const transporter = this.getTransporter();
+    const from = this.config.get<string>("SMTP_FROM");
+    if (!from) {
+      throw new ServiceUnavailableException("SMTP_FROM is not configured");
+    }
+
+    await transporter.sendMail({
+      from,
+      to: message.recipient,
+      subject: "Votre candidature MonarQue Collaboration a été reçue",
+      text: [
+        `Référence : ${message.candidateReference}`,
+        "",
+        "Votre candidature a bien été reçue.",
+        `Date de réception : ${message.receivedAt.toISOString()}.`,
+        "",
+        "Conservez cette référence pour suivre votre dossier.",
       ].join("\n"),
     });
   }

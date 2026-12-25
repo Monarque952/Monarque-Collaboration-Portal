@@ -7,6 +7,7 @@ test("candidate creation stores the public application contract", async () => {
   const prisma = {
     candidate: {
       findUnique: async () => null,
+      findFirst: async () => null,
       create: async ({ data }) => {
         createdData = data;
         return {
@@ -42,6 +43,104 @@ test("candidate creation stores the public application contract", async () => {
     createdData.auditEvents.create.eventType,
     "CANDIDATURE_RECEIVED",
   );
+});
+
+test("candidate creation preserves a targeted application type and referral data", async () => {
+  let createdData;
+  const prisma = {
+    candidate: {
+      findUnique: async () => null,
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        createdData = data;
+        return {
+          reference: "MC-2026-TARGET123",
+          status: "RECEIVED",
+          createdAt: new Date(),
+        };
+      },
+    },
+  };
+  const service = new CandidatesService(prisma);
+
+  await service.create({
+    firstName: "Amina",
+    lastName: "Target",
+    email: "amina.target@example.com",
+    applicationType: "TARGETED",
+    primaryDomain: "Qualité et tests",
+    summary:
+      "Une présentation suffisamment longue pour respecter la validation.",
+    referralName: "Membre référent",
+    referralEmail: "referrer@example.com",
+    consents: [{ kind: "PROCESSING", version: "v1" }],
+  });
+
+  assert.equal(createdData.applications.create.type, "TARGETED");
+  assert.equal(createdData.applications.create.referralName, "Membre référent");
+  assert.equal(
+    createdData.applications.create.referralEmail,
+    "referrer@example.com",
+  );
+});
+
+test("candidate creation rejects a duplicate active email", async () => {
+  const prisma = {
+    candidate: {
+      findFirst: async () => ({ id: "existing-candidate" }),
+    },
+  };
+  const service = new CandidatesService(prisma);
+
+  await assert.rejects(
+    service.create({
+      firstName: "Amina",
+      lastName: "Duplicate",
+      email: " AMINA.DUPLICATE@EXAMPLE.COM ",
+      primaryDomain: "Développement logiciel",
+      summary:
+        "Une présentation suffisamment longue pour respecter la validation.",
+      consents: [{ kind: "PROCESSING", version: "v1" }],
+    }),
+    /candidature existe déjà/i,
+  );
+});
+
+test("candidate creation sends a receipt when an email sender is configured", async () => {
+  const messages = [];
+  const prisma = {
+    candidate: {
+      findUnique: async () => null,
+      findFirst: async () => null,
+      create: async () => ({
+        reference: "MC-2026-RECEIPT1",
+        status: "RECEIVED",
+        createdAt: new Date("2026-12-25T00:00:00.000Z"),
+      }),
+    },
+  };
+  const email = {
+    sendApplicationReceived: async (message) => messages.push(message),
+  };
+  const service = new CandidatesService(prisma, email);
+
+  await service.create({
+    firstName: "Amina",
+    lastName: "Receipt",
+    email: "receipt@example.com",
+    primaryDomain: "Produit",
+    summary:
+      "Une présentation suffisamment longue pour respecter la validation.",
+    consents: [{ kind: "PROCESSING", version: "v1" }],
+  });
+
+  assert.deepEqual(messages, [
+    {
+      recipient: "receipt@example.com",
+      candidateReference: "MC-2026-RECEIPT1",
+      receivedAt: new Date("2026-12-25T00:00:00.000Z"),
+    },
+  ]);
 });
 
 test("public status never returns private candidate fields", async () => {

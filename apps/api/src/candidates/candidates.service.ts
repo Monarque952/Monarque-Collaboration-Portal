@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -8,20 +9,14 @@ import { CandidateStatus } from "@prisma/client";
 import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { PrismaService } from "../prisma/prisma.service";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
-
-const PUBLIC_STATUSES = new Set<CandidateStatus>([
-  CandidateStatus.RECEIVED,
-  CandidateStatus.IN_REVIEW,
-  CandidateStatus.SHORTLISTED,
-  CandidateStatus.EVALUATION,
-  CandidateStatus.COLLABORATION_PROPOSED,
-  CandidateStatus.NOT_SELECTED,
-  CandidateStatus.ARCHIVED,
-]);
+import { EmailSender } from "../access/email.sender";
 
 @Injectable()
 export class CandidatesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email?: EmailSender,
+  ) {}
 
   async create(dto: CreateCandidateDto) {
     if (
@@ -31,14 +26,28 @@ export class CandidatesService {
     ) {
       throw new BadRequestException("Le consentement PROCESSING est requis");
     }
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.candidate.findFirst({
+      where: {
+        email: normalizedEmail,
+        status: { not: CandidateStatus.WITHDRAWN },
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        "Une candidature existe déjà pour cet e-mail",
+      );
+    }
     const reference = await this.createUniqueReference();
     const candidate = await this.prisma.candidate.create({
       data: {
         reference,
-        email: dto.email.trim().toLowerCase(),
+        email: normalizedEmail,
         firstName: dto.firstName.trim(),
         lastName: dto.lastName.trim(),
         phone: dto.phone?.trim(),
+        ageDeclared: dto.ageDeclared,
         city: dto.city?.trim(),
         preferredCommunication: dto.preferredCommunication,
         declaredLevel: dto.declaredLevel?.trim(),
@@ -46,12 +55,16 @@ export class CandidatesService {
         collaborationType: dto.collaborationType?.trim(),
         summary: dto.summary.trim(),
         aiUseDeclaration: dto.aiUseDeclaration?.trim(),
+        nonSalaryAcknowledged: true,
         applications: {
           create: {
-            type: "SPONTANEOUS",
+            type: dto.applicationType ?? "SPONTANEOUS",
             primaryDomain: dto.primaryDomain.trim(),
             secondaryDomains: dto.secondaryDomains ?? [],
             portfolioUrls: dto.portfolioUrls ?? [],
+            referralName: dto.referralName?.trim(),
+            referralEmail: dto.referralEmail?.trim().toLowerCase(),
+            profileData: dto.profileData,
           },
         },
         consents: {
@@ -66,6 +79,14 @@ export class CandidatesService {
       },
       select: { reference: true, status: true, createdAt: true },
     });
+
+    if (this.email) {
+      await this.email.sendApplicationReceived({
+        recipient: normalizedEmail,
+        candidateReference: candidate.reference,
+        receivedAt: candidate.createdAt,
+      });
+    }
 
     return candidate;
   }
@@ -87,9 +108,7 @@ export class CandidatesService {
 
     return {
       reference: candidate.reference,
-      status: PUBLIC_STATUSES.has(candidate.status)
-        ? candidate.status
-        : CandidateStatus.RECEIVED,
+      status: candidate.status,
       receivedAt: candidate.createdAt,
       updatedAt: candidate.updatedAt,
     };
