@@ -3,8 +3,15 @@
 ## État
 
 Le socle `apps/web` est préparé avec Next.js 16, React 19 et TypeScript. Aucun
-écran métier définitif n'est implémenté : la règle Figma reste obligatoire
-avant les verticales fonctionnelles.
+écran métier définitif n'est implémenté : la direction visuelle est d'abord
+validée dans le fichier Figma dédié, puis répercutée dans les verticales.
+
+Le premier parcours public est maintenant branché au backend : candidature
+sans compte, brouillon sécurisé, validation, création du dossier et dépôt des
+pièces jointes.
+
+La marque utilisée par le frontend est celle de MonarQue Group : noir,
+orange, jaune, rouge et vert, avec le papillon officiel comme marque graphique.
 
 ## Démarrage
 
@@ -37,6 +44,13 @@ Le client se trouve dans `apps/web/src/lib/api` :
 Les tokens ne sont jamais stockés dans `localStorage` ou `sessionStorage`. Les
 cookies HttpOnly de brouillon et de session sont gérés par le navigateur.
 
+## Parcours livré
+
+La page racine présente le formulaire candidat en quatre étapes : identité,
+collaboration, proposition et pièces jointes. Le formulaire appelle l'API
+réelle et ne crée aucun compte candidat. Le CV et les fichiers complémentaires
+sont transmis après création du dossier, en conservant la session HttpOnly.
+
 ## Limites volontaires
 
 - aucun formulaire métier avant validation Figma ;
@@ -44,6 +58,8 @@ cookies HttpOnly de brouillon et de session sont gérés par le navigateur.
 - aucune donnée candidate persistée côté navigateur hors cookie HttpOnly opaque ;
 - aucune pièce jointe conservée côté frontend ; elle est envoyée à l'API puis
   vers Google Drive.
+- la palette et le logo MonarQue Group sont servis depuis `apps/web/public` ;
+  ils ne doivent pas être remplacés par une palette de prototype générique.
 
 ## Validation effectuée
 
