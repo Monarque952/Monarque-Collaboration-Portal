@@ -49,6 +49,8 @@ model Candidate {
   auditEvents            AuditEvent[]
   accessCodes            CandidateAccessCode[]
   sessions               CandidateSession[]
+  notes                  CandidateNote[]
+  statusHistory          CandidateStatusHistory[]
 }
 
 model Application {
@@ -121,4 +123,29 @@ model CandidateSession {
   createdAt   DateTime  @default(now())
 
   @@index([candidateId, expiresAt])
+}
+
+model CandidateNote {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  author      String
+  body        String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([candidateId, createdAt])
+}
+
+model CandidateStatusHistory {
+  id          String         @id @default(cuid())
+  candidateId String
+  candidate   Candidate      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  fromStatus  CandidateStatus?
+  toStatus    CandidateStatus
+  changedBy   String
+  reason      String?
+  createdAt   DateTime       @default(now())
+
+  @@index([candidateId, createdAt])
 }

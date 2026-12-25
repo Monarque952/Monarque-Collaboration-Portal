@@ -8,6 +8,7 @@ import { AccessModule } from "./access/access.module";
 import { FilesModule } from "./files/files.module";
 import { RateLimitGuard } from "./common/rate-limit.guard";
 import { APP_GUARD } from "@nestjs/core";
+import { AdminModule } from "./admin/admin.module";
 
 @Module({
   controllers: [HealthController],
@@ -18,6 +19,7 @@ import { APP_GUARD } from "@nestjs/core";
     AccessModule,
     FilesModule,
     CandidatesModule,
+    AdminModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
