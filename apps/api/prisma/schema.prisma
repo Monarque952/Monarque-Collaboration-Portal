@@ -18,44 +18,67 @@ enum CandidateStatus {
 }
 
 model Candidate {
-  id          String        @id @default(cuid())
-  reference   String        @unique
-  email       String
-  firstName   String
-  lastName    String
-  city        String?
-  status      CandidateStatus @default(RECEIVED)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  applications Application[]
-  consents     Consent[]
-  auditEvents  AuditEvent[]
+  id                     String          @id @default(cuid())
+  reference              String          @unique
+  email                  String
+  firstName              String
+  lastName               String
+  city                   String?
+  phone                  String?
+  preferredCommunication String?
+  declaredLevel          String?
+  availability           String?
+  collaborationType      String?
+  summary                String?
+  aiUseDeclaration       String?
+  status                 CandidateStatus @default(RECEIVED)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  applications           Application[]
+  consents               Consent[]
+  files                  CandidateFile[]
+  auditEvents            AuditEvent[]
 }
 
 model Application {
-  id          String   @id @default(cuid())
-  candidateId String
-  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  type        String
-  primaryDomain String
-  submittedAt DateTime @default(now())
-  createdAt   DateTime @default(now())
+  id               String    @id @default(cuid())
+  candidateId      String
+  candidate        Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  type             String
+  primaryDomain    String
+  secondaryDomains String[]
+  portfolioUrls    String[]
+  submittedAt      DateTime  @default(now())
+  createdAt        DateTime  @default(now())
 }
 
 model Consent {
-  id         String   @id @default(cuid())
+  id          String    @id @default(cuid())
   candidateId String
-  candidate  Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  kind       String
-  version    String
-  acceptedAt DateTime @default(now())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  kind        String
+  version     String
+  acceptedAt  DateTime  @default(now())
+}
+
+model CandidateFile {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  driveFileId String
+  fileName    String
+  mimeType    String
+  sizeBytes   BigInt?
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model AuditEvent {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   candidateId String?
   candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
   eventType   String
-  occurredAt  DateTime @default(now())
+  occurredAt  DateTime   @default(now())
   metadata    Json?
 }
