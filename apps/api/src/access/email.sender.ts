@@ -15,6 +15,12 @@ export interface ApplicationReceivedEmail {
   receivedAt: Date;
 }
 
+export interface MessageEmail {
+  recipient: string;
+  subject: string;
+  body: string;
+}
+
 @Injectable()
 export class EmailSender {
   private transporter?: Transporter;
@@ -64,6 +70,19 @@ export class EmailSender {
         "",
         "Conservez cette référence pour suivre votre dossier.",
       ].join("\n"),
+    });
+  }
+
+  async sendMessage(message: MessageEmail): Promise<void> {
+    const transporter = this.getTransporter();
+    const from = this.config.get<string>("SMTP_FROM");
+    if (!from)
+      throw new ServiceUnavailableException("SMTP_FROM is not configured");
+    await transporter.sendMail({
+      from,
+      to: message.recipient,
+      subject: message.subject,
+      text: message.body,
     });
   }
 

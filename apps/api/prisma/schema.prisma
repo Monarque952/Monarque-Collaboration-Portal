@@ -51,6 +51,7 @@ model Candidate {
   sessions               CandidateSession[]
   notes                  CandidateNote[]
   statusHistory          CandidateStatusHistory[]
+  messages               CandidateMessage[]
 }
 
 model Application {
@@ -148,4 +149,33 @@ model CandidateStatusHistory {
   createdAt   DateTime       @default(now())
 
   @@index([candidateId, createdAt])
+}
+
+model CandidateMessage {
+  id                String                  @id @default(cuid())
+  candidateId       String
+  candidate         Candidate               @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  subject           String
+  body              String
+  createdBy         String
+  visibleToCandidate Boolean                @default(true)
+  createdAt         DateTime                @default(now())
+  deliveries        CommunicationDelivery[]
+
+  @@index([candidateId, createdAt])
+}
+
+model CommunicationDelivery {
+  id          String          @id @default(cuid())
+  messageId   String
+  message     CandidateMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  channel     String          @default("EMAIL")
+  recipient   String
+  status      String          @default("PENDING")
+  errorMessage String?
+  attemptedAt DateTime?
+  deliveredAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  @@index([messageId, createdAt])
 }
