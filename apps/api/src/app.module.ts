@@ -4,6 +4,8 @@ import { CandidatesModule } from "./candidates/candidates.module";
 import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { StorageModule } from "./storage/storage.module";
+import { AccessModule } from "./access/access.module";
+import { FilesModule } from "./files/files.module";
 
 @Module({
   controllers: [HealthController],
@@ -11,6 +13,8 @@ import { StorageModule } from "./storage/storage.module";
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     StorageModule,
+    AccessModule,
+    FilesModule,
     CandidatesModule,
   ],
 })
