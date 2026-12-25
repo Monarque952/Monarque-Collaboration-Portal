@@ -57,6 +57,7 @@ export class CandidateAccessService {
   async verifyCode(email: string, code: string) {
     const candidate = await this.prisma.candidate.findFirst({
       where: { email: email.trim().toLowerCase() },
+      orderBy: { createdAt: "desc" },
       select: { id: true },
     });
     if (!candidate) throw new UnauthorizedException("Code invalide ou expiré");
