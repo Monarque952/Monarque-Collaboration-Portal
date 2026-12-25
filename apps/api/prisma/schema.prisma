@@ -52,6 +52,7 @@ model Candidate {
   notes                  CandidateNote[]
   statusHistory          CandidateStatusHistory[]
   messages               CandidateMessage[]
+  assessmentInvitations  AssessmentInvitation[]
 }
 
 model Application {
@@ -178,4 +179,64 @@ model CommunicationDelivery {
   createdAt   DateTime        @default(now())
 
   @@index([messageId, createdAt])
+}
+
+model AssessmentTemplate {
+  id          String              @id @default(cuid())
+  name        String
+  domain      String
+  level       String?
+  instructions String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  exercises   AssessmentExercise[]
+  invitations AssessmentInvitation[]
+}
+
+model AssessmentExercise {
+  id           String                 @id @default(cuid())
+  templateId   String
+  template     AssessmentTemplate     @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title        String
+  instructions String
+  mode         String
+  sortOrder    Int                    @default(0)
+  submissions  AssessmentSubmission[]
+}
+
+model AssessmentInvitation {
+  id          String                 @id @default(cuid())
+  candidateId String
+  candidate   Candidate              @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  templateId  String
+  template    AssessmentTemplate     @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  status      String                 @default("PENDING")
+  expiresAt   DateTime
+  createdAt   DateTime               @default(now())
+  submissions AssessmentSubmission[]
+  observations AssessmentObservation[]
+
+  @@index([candidateId, status])
+}
+
+model AssessmentSubmission {
+  id           String               @id @default(cuid())
+  invitationId String
+  invitation   AssessmentInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  exerciseId   String?
+  exercise     AssessmentExercise?  @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  content      String?
+  driveFileId  String?
+  aiDeclaration Json?
+  submittedAt  DateTime             @default(now())
+}
+
+model AssessmentObservation {
+  id           String               @id @default(cuid())
+  invitationId String
+  invitation   AssessmentInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  author       String
+  notes        String
+  score        Int?
+  createdAt    DateTime             @default(now())
 }
