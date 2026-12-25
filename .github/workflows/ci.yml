@@ -51,5 +51,8 @@ jobs:
       - name: Generate Prisma client
         run: npm run prisma:generate --workspace @monarque-collaboration/api
 
+      - name: Apply migrations to CI database
+        run: npm run prisma:migrate:deploy --workspace @monarque-collaboration/api
+
       - name: Run strict project validation
         run: npm run validate

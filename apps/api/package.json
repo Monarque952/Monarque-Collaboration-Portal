@@ -8,7 +8,8 @@
     "lint": "prettier --check src",
     "test": "npm run build && node --test test/*.test.mjs",
     "prisma:validate": "prisma validate",
-    "prisma:generate": "prisma generate --schema prisma/schema.prisma"
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",

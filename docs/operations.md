@@ -1,0 +1,45 @@
+# Exploitation backend
+
+## Démarrage local
+
+```powershell
+docker compose -f docker-compose.dev.yml up --build
+```
+
+L'API est ensuite disponible sur `http://localhost:3001/api/health`.
+La base PostgreSQL écoute sur le port `5432`.
+
+Les tokens d'administration de Compose sont uniquement destinés au
+développement local et ne doivent jamais être utilisés en production.
+
+## Migrations
+
+```powershell
+$env:DATABASE_URL = "postgresql://portal:portal@localhost:5432/monarque_portal"
+npm run prisma:migrate:deploy --workspace @monarque-collaboration/api
+```
+
+La CI applique les migrations sur sa base PostgreSQL éphémère avant la
+validation du dépôt. Toute migration destructive doit être revue séparément.
+
+## Sauvegarde et restauration PostgreSQL
+
+```bash
+pg_dump --format=custom --no-owner --file=monarque-portal.dump "$DATABASE_URL"
+createdb monarque_portal_restore
+pg_restore --no-owner --dbname="$DATABASE_URL_RESTORE" monarque-portal.dump
+```
+
+Une sauvegarde n'est valide qu'après restauration dans un environnement isolé
+et vérification des tables et migrations.
+
+## Mise en production
+
+- secrets fournis par un gestionnaire de secrets ou l'environnement ;
+- tokens administrateur distincts et générés aléatoirement ;
+- `ACCESS_CODE_PEPPER` distinct de tous les autres secrets ;
+- PostgreSQL non exposé publiquement ;
+- Google Drive privé ;
+- Caddy devant l'API pour HTTPS ;
+- migrations appliquées comme étape contrôlée ;
+- sauvegardes planifiées et restauration testée régulièrement.
