@@ -40,16 +40,16 @@ L’évaluateur introduit une petite modification, une contrainte ou un cas limi
 
 ## Critères communs
 
-| Critère | Importance |
-|---|---|
-| Compréhension du problème | Très élevée |
-| Raisonnement et méthode | Très élevée |
-| Qualité du résultat | Élevée |
-| Capacité à expliquer les choix | Très élevée |
+| Critère                             | Importance  |
+| ----------------------------------- | ----------- |
+| Compréhension du problème           | Très élevée |
+| Raisonnement et méthode             | Très élevée |
+| Qualité du résultat                 | Élevée      |
+| Capacité à expliquer les choix      | Très élevée |
 | Détection et correction des erreurs | Très élevée |
-| Adaptation à une modification | Élevée |
-| Communication | Moyenne |
-| Rapidité | Secondaire |
+| Adaptation à une modification       | Élevée      |
+| Communication                       | Moyenne     |
+| Rapidité                            | Secondaire  |
 
 ## Règle d’équité
 

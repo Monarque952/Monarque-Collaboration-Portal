@@ -29,15 +29,15 @@ Google Drive reste adapté aux documents, mais ne doit pas servir de base de don
 
 ## Alternatives écartées
 
-| Option | Raisons de non-sélection |
-|---|---|
-| Firebase managé | dépendance BaaS et services managés non retenus |
-| Supabase Cloud Free | dépendance externe et contrôle réduit du cycle de vie |
-| Supabase self-hosted | plateforme supplémentaire à exploiter alors que nous voulons construire notre propre couche métier |
-| Appwrite self-hosted | même surcharge d’exploitation |
-| Google Sheets comme base principale | moins adapté aux relations, transactions, permissions et historique |
-| Fichiers candidats sur le VPS | contraire au choix de séparer base structurée et stockage documentaire |
-| Backend entièrement sans bibliothèques | temps excessif consacré aux briques techniques générales |
+| Option                                 | Raisons de non-sélection                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Firebase managé                        | dépendance BaaS et services managés non retenus                                                    |
+| Supabase Cloud Free                    | dépendance externe et contrôle réduit du cycle de vie                                              |
+| Supabase self-hosted                   | plateforme supplémentaire à exploiter alors que nous voulons construire notre propre couche métier |
+| Appwrite self-hosted                   | même surcharge d’exploitation                                                                      |
+| Google Sheets comme base principale    | moins adapté aux relations, transactions, permissions et historique                                |
+| Fichiers candidats sur le VPS          | contraire au choix de séparer base structurée et stockage documentaire                             |
+| Backend entièrement sans bibliothèques | temps excessif consacré aux briques techniques générales                                           |
 
 ## Contrat d’intégration fichier
 
