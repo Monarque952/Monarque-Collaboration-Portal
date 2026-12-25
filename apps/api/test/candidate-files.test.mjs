@@ -62,7 +62,7 @@ test("file upload records an available Drive-backed file", async () => {
     originalname: "resume.pdf",
     mimetype: "application/pdf",
     size: 42,
-    buffer: Buffer.from("test"),
+    buffer: Buffer.from("%PDF-test"),
   });
 
   assert.equal(result.fileName, "candidate-1__resume.pdf");
@@ -87,7 +87,7 @@ test("file upload retains a failed attempt for reconciliation", async () => {
       originalname: "resume.pdf",
       mimetype: "application/pdf",
       size: 42,
-      buffer: Buffer.from("test"),
+      buffer: Buffer.from("%PDF-test"),
     }),
     /Drive unavailable/,
   );
@@ -95,4 +95,28 @@ test("file upload retains a failed attempt for reconciliation", async () => {
   assert.equal(prisma.records[0].status, "UPLOAD_FAILED");
   assert.equal(prisma.records[0].driveFileId, undefined);
   assert.equal(prisma.audits[0].eventType, "CANDIDATE_FILE_UPLOAD_FAILED");
+});
+
+test("file upload rejects content that does not match its declared MIME type", async () => {
+  const service = new CandidateFilesService(createPrisma(), {
+    uploadCandidateFile: async () => ({
+      driveFileId: "drive-file-1",
+      fileName: "resume.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 42,
+    }),
+  });
+
+  await assert.rejects(
+    service.upload({
+      candidateId: "candidate-1",
+      reference: "MC-2026-TEST",
+      originalname: "resume.pdf",
+      mimetype: "application/pdf",
+      size: 42,
+      buffer: Buffer.from("not a PDF"),
+      category: "CV",
+    }),
+    /contenu du fichier/i,
+  );
 });

@@ -111,6 +111,19 @@ export class CandidateAccessService {
     return { accessToken: rawToken, expiresAt };
   }
 
+  async createInitialSession(candidateId: string) {
+    const rawToken = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+    await this.prisma.candidateSession.create({
+      data: {
+        candidateId,
+        tokenHash: this.hashSecret(rawToken),
+        expiresAt,
+      },
+    });
+    return { accessToken: rawToken, expiresAt };
+  }
+
   async authenticate(token: string) {
     const session = await this.prisma.candidateSession.findUnique({
       where: { tokenHash: this.hashSecret(token) },

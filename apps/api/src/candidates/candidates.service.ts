@@ -10,12 +10,14 @@ import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { PrismaService } from "../prisma/prisma.service";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
 import { EmailSender } from "../access/email.sender";
+import { CandidateAccessService } from "../access/candidate-access.service";
 
 @Injectable()
 export class CandidatesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly email?: EmailSender,
+    private readonly access?: CandidateAccessService,
   ) {}
 
   async create(dto: CreateCandidateDto) {
@@ -82,8 +84,12 @@ export class CandidatesService {
           create: { eventType: "CANDIDATURE_RECEIVED" },
         },
       },
-      select: { reference: true, status: true, createdAt: true },
+      select: { id: true, reference: true, status: true, createdAt: true },
     });
+
+    const initialSession = this.access
+      ? await this.access.createInitialSession(candidate.id)
+      : undefined;
 
     if (this.email) {
       await this.email.sendApplicationReceived({
@@ -93,7 +99,12 @@ export class CandidatesService {
       });
     }
 
-    return candidate;
+    const { id: _id, ...publicCandidate } = candidate;
+    return {
+      ...publicCandidate,
+      initialAccessToken: initialSession?.accessToken,
+      initialAccessExpiresAt: initialSession?.expiresAt,
+    };
   }
 
   async getPublicStatus(reference: string) {

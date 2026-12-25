@@ -12,6 +12,7 @@ import { AdminModule } from "./admin/admin.module";
 import { CommunicationsModule } from "./communications/communications.module";
 import { OperationsModule } from "./operations/operations.module";
 import { AssessmentsModule } from "./assessments/assessments.module";
+import { DraftsModule } from "./drafts/drafts.module";
 
 @Module({
   controllers: [HealthController],
@@ -26,6 +27,7 @@ import { AssessmentsModule } from "./assessments/assessments.module";
     CommunicationsModule,
     OperationsModule,
     AssessmentsModule,
+    DraftsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })

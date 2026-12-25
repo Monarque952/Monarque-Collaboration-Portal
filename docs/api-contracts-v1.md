@@ -91,7 +91,16 @@ Le token doit être envoyé sous la forme `Authorization: Bearer <token>`.
 `POST /candidates/:reference/files`
 
 Authentification obligatoire par session candidat. Le fichier est envoyé dans le
-champ multipart `file`. Taille maximale : 10 Mo.
+champ multipart `file`. Taille maximale : 10 Mo. Le champ multipart `category`
+accepte `PHOTO`, `CV`, `PORTFOLIO`, `PROJECT`, `CERTIFICATE`, `REFERENCE`,
+`COMMERCIAL_EXPERIENCE`, `SUPPORT_DEPLOYMENT` et `OTHER`. Le backend vérifie
+le type MIME déclaré et une signature minimale du contenu avant l'envoi Drive.
+
+Après la création publique d'une candidature, le backend place aussi une
+session temporaire HttpOnly dans le navigateur ayant effectué la soumission.
+Elle permet de téléverser immédiatement les pièces jointes prévues sans créer
+de compte ni demander une connexion. Le code reçu par e-mail reste le moyen de
+récupérer l'accès depuis un autre navigateur ou après expiration du cookie.
 
 Les fichiers sont stockés dans Google Drive privé. PostgreSQL ne conserve que
 les métadonnées et l’identifiant Drive.
@@ -113,6 +122,20 @@ aucune URL Google Drive n’est exposée.
 Authentification candidat obligatoire. Supprime le fichier Drive et marque sa
 métadonnée locale comme `DELETED`.
 
+## Reprise de candidature
+
+`POST /candidate-drafts`
+
+Enregistre un brouillon uniquement si `{ "remember": true, "data": { ... } }`
+est envoyé. Le serveur place alors dans un cookie HttpOnly, SameSite=Lax et
+expirant sous 30 jours un identifiant opaque ; les données du brouillon ne sont
+jamais placées dans le cookie. Le contenu est limité à 100 Ko et ne doit jamais
+contenir de fichier ou de secret.
+
+`GET /candidate-drafts` restitue le brouillon lié au cookie courant.
+
+`DELETE /candidate-drafts` supprime le brouillon et efface le cookie.
+
 ## Erreurs
 
 Les erreurs de validation retournent HTTP 400. Une session invalide retourne HTTP 401. Une candidature ou un fichier introuvable retourne HTTP 404.
@@ -132,6 +155,15 @@ sont fournis hors dépôt par `ADMIN_REVIEWER_TOKEN` et
 - `POST /admin/candidates/:reference/notes` : ajoute une note privée.
 - `POST /candidates/:reference/messages` : crée un message officiel et tente
   son envoi e-mail ; l'état de livraison est conservé en base.
+
+Les routes d'exploitation exigent également un token d'administration :
+
+- `GET /admin/operations/failed-uploads` : inventorie les téléversements Drive
+  à réconcilier ;
+- `POST /admin/operations/access-records/cleanup` : supprime uniquement les
+  codes et sessions d'accès expirés ;
+- `GET /admin/operations/retention-candidates` : liste les candidatures
+  éligibles à une revue de conservation après 24 mois calendaires.
 
 ## Messages candidat
 

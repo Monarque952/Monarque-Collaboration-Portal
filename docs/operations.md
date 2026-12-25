@@ -23,6 +23,12 @@ La base PostgreSQL écoute sur le port `5432`.
 Les tokens d'administration de Compose sont uniquement destinés au
 développement local et ne doivent jamais être utilisés en production.
 
+Les contrôles d'exploitation protégés sont disponibles sous
+`/api/admin/operations`. La route de rétention est volontairement un
+inventaire : aucune suppression de candidature n'est automatique. Une revue
+humaine et une procédure de sauvegarde/restauration validée sont nécessaires
+avant toute purge.
+
 ## Migrations
 
 ```powershell

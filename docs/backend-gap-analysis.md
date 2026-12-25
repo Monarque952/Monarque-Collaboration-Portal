@@ -4,10 +4,12 @@ Date de référence : 25 décembre 2026
 
 ## Décision
 
-Le backend n'est pas terminé et ne doit pas encore être considéré comme une
-base stabilisée pour un frontend métier. Il implémente une fondation NestJS,
-Prisma, l'accès candidat et le stockage Drive, mais il ne couvre pas encore le
-processus opérationnel complet décrit par la spécification V1.
+Le backend est stabilisé pour poursuivre la conception Figma et préparer le
+frontend, avec une réserve importante : l'ouverture publique et la production
+restent bloquées tant que le déploiement préproduction, les sauvegardes
+restaurées et l'intégration CI réelle ne sont pas validés. Le périmètre métier
+V1 est implémenté dans l'API NestJS/Prisma, avec PostgreSQL, SMTP Hostinger et
+Google Drive vérifiés dans l'environnement Docker local.
 
 ## État vérifié
 
@@ -25,35 +27,33 @@ processus opérationnel complet décrit par la spécification V1.
 - Limite de taille à 10 Mo et liste MIME initiale.
 - Headers de sécurité de base et rate limit mémoire.
 - CI de typecheck, lint, tests et build.
+- Administration protégée, notes privées, historique des statuts et audit.
+- Communications officielles avec journal `PENDING`/`SENT`/`FAILED`.
+- Modèles, exercices, invitations, soumissions déclarées IA et observations
+  privées d'évaluation.
+- Inventaires d'exploitation protégés pour les échecs Drive, le nettoyage des
+  accès expirés et la revue de rétention à 24 mois calendaires.
+- Image Docker de l'API et Compose PostgreSQL/API.
 
-### Partiel ou incorrect par rapport à la V1
+### Partiel ou à durcir avant production
 
-- Le formulaire réel n'est pas modélisé pour les photos, l'âge, les champs
-  spécifiques aux domaines, les recommandations et les candidatures ciblées.
-- La création force `SPONTANEOUS`.
-- L'accusé de réception n'est pas envoyé lors de la création.
-- L'accès candidat doit être déclenché séparément.
-- Les statuts métier sont incomplets et ne sont pas administrables.
-- Les consentements ne distinguent pas explicitement traitement et recontact.
 - Le rate limit n'est pas partagé entre instances et n'est pas persistant.
 - Les contrôles d'upload vérifient le MIME déclaré mais pas le contenu réel.
-- Les tests sont unitaires avec mocks et ne constituent pas une validation
-  d'intégration ou end-to-end.
+- Les tests automatisés CI restent majoritairement des tests de services avec
+  mocks ; le parcours HTTP réel exécuté localement doit être ajouté à la CI.
+- L'authentification interne utilise encore des tokens d'environnement de
+  lancement ; Google/OIDC et une gestion multi-utilisateur sont hors V1 de
+  lancement.
+- La réconciliation Drive et la purge de rétention sont préparées par des
+  inventaires, mais une procédure opérée et testée de reprise/restauration doit
+  encore être livrée.
 
-### Absent
+### Hors périmètre ou restant à livrer
 
-- Authentification et autorisation administrateur.
-- Tableau de bord, recherche, filtres et décisions internes.
-- Notes privées, historique métier complet et audit consultable.
-- Évaluations, exercices, invitations, réponses et scores internes.
-- Messages candidats, refus, relances et journal des envois.
-- Telegram facultatif.
-- Détection des doublons et liaison des candidatures.
-- Réconciliation PostgreSQL/Google Drive.
-- Politique de rétention de 24 mois et purge contrôlée.
-- Sauvegardes/restauration automatisées et testées.
-- Déploiement API/Caddy/HTTPS complet.
-- Tests HTTP, PostgreSQL réel, SMTP réel, Drive réel, permissions et E2E.
+- Telegram facultatif et notifications secondaires.
+- Sauvegardes/restauration automatisées et testées sur l'environnement cible.
+- Déploiement API/Caddy/HTTPS complet sur préproduction puis production.
+- Tests HTTP réels intégrés à la CI.
 
 ## Critères de sortie backend
 
@@ -71,23 +71,34 @@ Le backend sera déclaré prêt pour le frontend métier uniquement lorsque :
 9. la documentation API décrit le comportement réel ;
 10. aucune collecte publique réelle n'est activée avant la validation finale.
 
-## Vérifications initiales
+## Vérifications initiales et validation actuelle
 
 - Typecheck API : réussi.
 - Build API : réussi.
 - Lint API : réussi.
-- Tests API initiaux : 8 réussis.
+- Tests API actuels : 25 réussis.
 - Validation Prisma avec `DATABASE_URL` fourni : réussie.
-- Validation globale du dépôt : bloquée par le formatage de
-  `apps/web/README.md` avant l'exécution des étapes suivantes.
+- Validation globale du dépôt : réussie (`format`, `typecheck`, `lint`, tests,
+  build).
 
-Les tests existants sont principalement des tests de services avec mocks ; ils
-ne prouvent pas encore le fonctionnement réel du serveur, de la base, du SMTP
-ou de Google Drive.
+Une validation Docker réelle a également été exécutée le 25 décembre 2026 :
+
+- PostgreSQL et API healthy ;
+- 8 migrations Prisma appliquées ;
+- `GET /api/health` réussi ;
+- authentification SMTP Hostinger réussie avec `contact@monarquegrp.com`, sans
+  exposer le mot de passe ;
+- candidature synthétique créée puis supprimée, avec reçu e-mail déclenché ;
+- accès candidat demandé, audité et protégé contre un code invalide ;
+- routes admin vérifiées avec refus HTTP 401 sans token et séparation reviewer /
+  décideur HTTP 403 ;
+- upload puis suppression réels vérifiés dans Google Drive ;
+- aucune donnée synthétique conservée après le test.
 
 ## Avancement depuis l'audit
 
-Les lots suivants ont depuis été ajoutés et validés par tests de services :
+Les lots suivants ont depuis été ajoutés et validés par tests de services et,
+pour les intégrations concernées, par un parcours Docker réel :
 
 - types de candidature, doublons actifs et confirmation non salariée ;
 - accusé de réception e-mail ;
@@ -96,6 +107,7 @@ Les lots suivants ont depuis été ajoutés et validés par tests de services :
   historique ;
 - communications officielles, livraison e-mail et messages candidat publiés.
 
-Cela ne constitue pas encore une validation de production : les migrations
-`0005`, `0006` et `0007` doivent être appliquées dans une base de test réelle,
-et les parcours HTTP, SMTP et Drive doivent encore être exécutés.
+Cela ne constitue pas encore une validation de production. Les prochaines
+conditions de sortie sont la préproduction avec vraie URL/HTTPS, la
+restauration d'une sauvegarde sur environnement isolé, l'ajout du smoke test
+HTTP à la CI et la revue finale des secrets, logs et permissions.

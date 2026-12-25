@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   app.enableCors({
     origin: webOrigin ?? true,
-    credentials: false,
+    credentials: Boolean(webOrigin?.length),
   });
   app.use(
     (

@@ -8,11 +8,14 @@ import {
   Post,
   Req,
   UseGuards,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { CandidateSessionGuard } from "../access/candidate-session.guard";
 import { CandidatesService } from "./candidates.service";
 import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
+import { setCandidateSessionCookie } from "../access/candidate-session-cookie";
 
 type RequestWithCandidate = { candidateId?: string };
 
@@ -21,8 +24,24 @@ export class CandidatesController {
   constructor(private readonly candidates: CandidatesService) {}
 
   @Post()
-  create(@Body() dto: CreateCandidateDto) {
-    return this.candidates.create(dto);
+  async create(
+    @Body() dto: CreateCandidateDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.candidates.create(dto);
+    if (result.initialAccessToken) {
+      setCandidateSessionCookie(
+        response,
+        result.initialAccessToken,
+        process.env.NODE_ENV === "production",
+      );
+    }
+    const {
+      initialAccessToken: _token,
+      initialAccessExpiresAt: _expiresAt,
+      ...candidate
+    } = result;
+    return candidate;
   }
 
   @Get(":reference/status")

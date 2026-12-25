@@ -2,7 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { CandidateStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
-const RETENTION_MS = 24 * 30 * 24 * 60 * 60 * 1000;
+function retentionCutoff(now: Date): Date {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 24);
+  return cutoff;
+}
 
 @Injectable()
 export class OperationsService {
@@ -28,7 +32,7 @@ export class OperationsService {
   }
 
   listRetentionCandidates(now = new Date()) {
-    const cutoff = new Date(now.getTime() - RETENTION_MS);
+    const cutoff = retentionCutoff(now);
     return this.prisma.candidate.findMany({
       where: {
         createdAt: { lt: cutoff },
