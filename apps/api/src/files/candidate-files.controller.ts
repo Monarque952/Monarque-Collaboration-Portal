@@ -7,7 +7,11 @@ import {
   UseGuards,
   UseInterceptors,
   BadRequestException,
+  Get,
+  Delete,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import { CandidateSessionGuard } from "../access/candidate-session.guard";
@@ -60,5 +64,49 @@ export class CandidateFilesController {
       size: file.size,
       buffer: file.buffer,
     });
+  }
+
+  @Get()
+  @UseGuards(CandidateSessionGuard)
+  async list(
+    @Param("reference") reference: string,
+    @Req() request: RequestWithCandidate,
+  ) {
+    return this.files.listForCandidate(request.candidateId!, reference);
+  }
+
+  @Get(":fileId/download")
+  @UseGuards(CandidateSessionGuard)
+  async download(
+    @Param("reference") reference: string,
+    @Param("fileId") fileId: string,
+    @Req() request: RequestWithCandidate,
+    @Res() response: Response,
+  ) {
+    const file = await this.files.getForCandidate(
+      request.candidateId!,
+      reference,
+      fileId,
+    );
+    response.setHeader("Content-Type", file.download.mimeType);
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${file.download.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
+    );
+    file.download.stream.pipe(response);
+  }
+
+  @Delete(":fileId")
+  @UseGuards(CandidateSessionGuard)
+  delete(
+    @Param("reference") reference: string,
+    @Param("fileId") fileId: string,
+    @Req() request: RequestWithCandidate,
+  ) {
+    return this.files.deleteForCandidate(
+      request.candidateId!,
+      reference,
+      fileId,
+    );
   }
 }

@@ -1,4 +1,11 @@
-import { Body, Controller, Param, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Headers,
+  Param,
+  Post,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { CandidateAccessService } from "./candidate-access.service";
 import { RequestAccessCodeDto } from "./dto/request-access-code.dto";
 import { VerifyAccessCodeDto } from "./dto/verify-access-code.dto";
@@ -17,6 +24,13 @@ export class AccessController {
 
   @Post("access/verify")
   verifyCode(@Body() dto: VerifyAccessCodeDto) {
-    return this.access.verifyCode(dto.email, dto.code);
+    return this.access.verifyCode(dto.reference, dto.email, dto.code);
+  }
+
+  @Post("access/revoke")
+  revoke(@Headers("authorization") authorization?: string) {
+    const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) throw new UnauthorizedException("Session requise");
+    return this.access.revoke(token);
   }
 }

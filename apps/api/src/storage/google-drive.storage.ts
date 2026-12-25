@@ -17,6 +17,12 @@ export interface StoredCandidateFile {
   sizeBytes: number;
 }
 
+export interface DownloadedCandidateFile {
+  stream: NodeJS.ReadableStream;
+  mimeType: string;
+  fileName: string;
+}
+
 @Injectable()
 export class GoogleDriveStorage {
   constructor(private readonly config: ConfigService) {}
@@ -57,6 +63,32 @@ export class GoogleDriveStorage {
       mimeType: file.mimeType,
       sizeBytes: Number(file.size ?? input.content.byteLength),
     };
+  }
+
+  async downloadCandidateFile(
+    driveFileId: string,
+  ): Promise<DownloadedCandidateFile> {
+    const drive = this.createDriveClient();
+    const metadata = await drive.files.get({
+      fileId: driveFileId,
+      fields: "name,mimeType",
+    });
+    const response = await drive.files.get(
+      { fileId: driveFileId, alt: "media" },
+      { responseType: "stream" },
+    );
+    if (!metadata.data.name || !metadata.data.mimeType || !response.data) {
+      throw new Error("Google Drive returned incomplete download metadata");
+    }
+    return {
+      stream: response.data,
+      mimeType: metadata.data.mimeType,
+      fileName: metadata.data.name,
+    };
+  }
+
+  async deleteCandidateFile(driveFileId: string): Promise<void> {
+    await this.createDriveClient().files.delete({ fileId: driveFileId });
   }
 
   private createDriveClient(): drive_v3.Drive {

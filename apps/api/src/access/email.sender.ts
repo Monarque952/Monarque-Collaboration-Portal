@@ -41,8 +41,8 @@ export class EmailSender {
     if (this.transporter) return this.transporter;
 
     const host = this.config.get<string>("SMTP_HOST");
-    const port = this.config.get<number>("SMTP_PORT", 587);
-    const secure = this.config.get<boolean>("SMTP_SECURE", false);
+    const port = Number(this.config.get<string>("SMTP_PORT") ?? 587);
+    const secure = this.config.get<string>("SMTP_SECURE") === "true";
     const user = this.config.get<string>("SMTP_USER");
     const password = this.config.get<string>("SMTP_PASSWORD");
     if (!host || !user || !password) {
