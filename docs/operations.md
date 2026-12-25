@@ -6,6 +6,17 @@
 docker compose -f docker-compose.dev.yml up --build
 ```
 
+Pour démarrer l'environnement avec Hostinger sans afficher ni enregistrer le
+mot de passe :
+
+```powershell
+.\scripts\start-dev-with-smtp.ps1
+```
+
+Le script utilise `contact@monarquegrp.com` pour l'authentification SMTP et
+`partners@monarquegrp.com` comme alias expéditeur documenté de la plateforme.
+Le mot de passe est demandé masqué et transmis uniquement au processus Docker.
+
 L'API est ensuite disponible sur `http://localhost:3001/api/health`.
 La base PostgreSQL écoute sur le port `5432`.
 
