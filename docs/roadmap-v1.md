@@ -115,4 +115,3 @@ Une phase n’est considérée comme terminée que lorsque :
 - aucun secret ni dossier candidat n’est présent dans le dépôt ou les journaux.
 
 Le portail public ne doit pas ouvrir la collecte réelle de candidatures avant la fin des tests de sécurité, de confidentialité, de restauration et de bout en bout.
-
