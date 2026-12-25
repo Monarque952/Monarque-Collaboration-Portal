@@ -76,7 +76,7 @@ Le backend sera déclaré prêt pour le frontend métier uniquement lorsque :
 - Typecheck API : réussi.
 - Build API : réussi.
 - Lint API : réussi.
-- Tests API existants : 8 réussis.
+- Tests API initiaux : 8 réussis.
 - Validation Prisma avec `DATABASE_URL` fourni : réussie.
 - Validation globale du dépôt : bloquée par le formatage de
   `apps/web/README.md` avant l'exécution des étapes suivantes.
@@ -84,3 +84,18 @@ Le backend sera déclaré prêt pour le frontend métier uniquement lorsque :
 Les tests existants sont principalement des tests de services avec mocks ; ils
 ne prouvent pas encore le fonctionnement réel du serveur, de la base, du SMTP
 ou de Google Drive.
+
+## Avancement depuis l'audit
+
+Les lots suivants ont depuis été ajoutés et validés par tests de services :
+
+- types de candidature, doublons actifs et confirmation non salariée ;
+- accusé de réception e-mail ;
+- audit des demandes de code ;
+- espace interne de lancement avec tokens d'environnement, notes, statuts et
+  historique ;
+- communications officielles, livraison e-mail et messages candidat publiés.
+
+Cela ne constitue pas encore une validation de production : les migrations
+`0005`, `0006` et `0007` doivent être appliquées dans une base de test réelle,
+et les parcours HTTP, SMTP et Drive doivent encore être exécutés.

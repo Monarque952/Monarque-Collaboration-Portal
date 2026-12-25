@@ -116,3 +116,29 @@ métadonnée locale comme `DELETED`.
 ## Erreurs
 
 Les erreurs de validation retournent HTTP 400. Une session invalide retourne HTTP 401. Une candidature ou un fichier introuvable retourne HTTP 404.
+
+## Administration interne
+
+Les routes d'administration exigent `Authorization: Bearer <token>`. Les tokens
+sont fournis hors dépôt par `ADMIN_REVIEWER_TOKEN` et
+`ADMIN_DECISION_MAKER_TOKEN`.
+
+- `GET /admin/candidates` : liste privée filtrable par `status`, `city` et
+  `primaryDomain`.
+- `GET /admin/candidates/:reference` : fiche privée complète, consentements,
+  fichiers, notes et historique.
+- `PATCH /admin/candidates/:reference/status` : change le statut et crée un
+  historique immuable. Les statuts définitifs sont réservés au token décideur.
+- `POST /admin/candidates/:reference/notes` : ajoute une note privée.
+- `POST /candidates/:reference/messages` : crée un message officiel et tente
+  son envoi e-mail ; l'état de livraison est conservé en base.
+
+## Messages candidat
+
+`GET /candidates/:reference/messages` exige une session candidat et ne retourne
+que les messages publiés au candidat. Les notes privées, les métadonnées de
+livraison et les événements d'audit ne sont jamais retournés par cette route.
+
+Les tokens d'administration par secret d'environnement constituent le
+mécanisme de lancement actuel. Une authentification Google/OIDC doit être
+ajoutée avant une ouverture multi-utilisateur de l'espace interne.

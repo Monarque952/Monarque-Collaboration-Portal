@@ -32,16 +32,16 @@
 
 **Files:** `apps/api/prisma/schema.prisma`, migrations, DTOs, services et tests candidats.
 
-- [ ] Ajouter les types de candidature, champs candidat requis, consentements séparés et statuts V1.
-- [ ] Ajouter la détection des doublons et les règles de cohérence.
-- [ ] Ajouter les tests de création ciblée, spontanée, recommandation, consentements et doublons.
-- [ ] Générer la migration et valider Prisma.
+- [x] Ajouter les types de candidature, champs candidat requis, consentements séparés et statuts V1.
+- [x] Ajouter la détection des doublons et les règles de cohérence.
+- [x] Ajouter les tests de création ciblée, spontanée, recommandation, consentements et doublons.
+- [x] Générer la migration et valider Prisma.
 
 ### Task 2: Parcours de dépôt complet et e-mails de réception
 
 **Files:** module candidature, module communication, DTO multipart, tests intégration.
 
-- [ ] Orchestrer la création, les métadonnées de fichiers et l'accusé de réception.
+- [x] Orchestrer la création, les métadonnées de fichiers et l'accusé de réception.
 - [ ] Rendre les erreurs SMTP/Drive explicites et récupérables.
 - [ ] Tester le parcours complet avec des adaptateurs contrôlés.
 
@@ -49,7 +49,7 @@
 
 **Files:** access module, guards, tests HTTP.
 
-- [ ] Ajouter audit des demandes, vérifications, révocations et expirations.
+- [x] Ajouter audit des demandes, vérifications, révocations et expirations.
 - [ ] Ajouter invalidation et nettoyage contrôlé des codes/sessions.
 - [ ] Tester toutes les réponses HTTP et les accès croisés.
 
@@ -57,9 +57,9 @@
 
 **Files:** nouveau module `admin`, modèles utilisateurs/rôles, contrôleurs et tests.
 
-- [ ] Implémenter une authentification interne adaptée au déploiement retenu.
-- [ ] Ajouter recherche, filtres, fiche, notes privées, statuts et audit.
-- [ ] Réserver les statuts définitifs au décideur autorisé.
+- [x] Implémenter une authentification interne de lancement par secrets d'environnement.
+- [x] Ajouter recherche, filtres, fiche, notes privées, statuts et audit.
+- [x] Réserver les statuts définitifs au décideur autorisé.
 
 ### Task 5: Évaluations
 
@@ -73,7 +73,7 @@
 
 **Files:** nouveau module `communications`, rétention, réconciliation, jobs/scripts.
 
-- [ ] Ajouter modèles d'e-mails, messages, relances, journal des envois et erreurs.
+- [x] Ajouter messages officiels, journal de livraison et erreurs d'envoi.
 - [ ] Ajouter réconciliation PostgreSQL/Drive et traitement des uploads échoués.
 - [ ] Ajouter rétention 24 mois, archivage et demande de suppression contrôlée.
 
