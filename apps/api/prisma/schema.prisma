@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CandidateStatus {
+  RECEIVED
+  IN_REVIEW
+  SHORTLISTED
+  EVALUATION
+  COLLABORATION_PROPOSED
+  NOT_SELECTED
+  ARCHIVED
+}
+
+model Candidate {
+  id          String        @id @default(cuid())
+  reference   String        @unique
+  email       String
+  firstName   String
+  lastName    String
+  city        String?
+  status      CandidateStatus @default(RECEIVED)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  applications Application[]
+  consents     Consent[]
+  auditEvents  AuditEvent[]
+}
+
+model Application {
+  id          String   @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  type        String
+  primaryDomain String
+  submittedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model Consent {
+  id         String   @id @default(cuid())
+  candidateId String
+  candidate  Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  kind       String
+  version    String
+  acceptedAt DateTime @default(now())
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  candidateId String?
+  candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+  eventType   String
+  occurredAt  DateTime @default(now())
+  metadata    Json?
+}
