@@ -10,6 +10,7 @@ import {
 import { CandidateSessionGuard } from "../access/candidate-session.guard";
 import { AdminGuard, RequestWithAdmin } from "../admin/admin.guard";
 import { CommunicationsService } from "./communications.service";
+import { SendMessageDto } from "./dto/send-message.dto";
 
 @Controller("candidates")
 export class CommunicationsController {
@@ -31,7 +32,7 @@ export class CommunicationsController {
   @UseGuards(AdminGuard)
   send(
     @Param("reference") reference: string,
-    @Body() body: { subject: string; body: string },
+    @Body() body: SendMessageDto,
     @Req() request: RequestWithAdmin,
   ) {
     return this.communications.sendOfficialMessage(

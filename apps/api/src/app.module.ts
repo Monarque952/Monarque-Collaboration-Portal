@@ -10,6 +10,7 @@ import { RateLimitGuard } from "./common/rate-limit.guard";
 import { APP_GUARD } from "@nestjs/core";
 import { AdminModule } from "./admin/admin.module";
 import { CommunicationsModule } from "./communications/communications.module";
+import { OperationsModule } from "./operations/operations.module";
 
 @Module({
   controllers: [HealthController],
@@ -22,6 +23,7 @@ import { CommunicationsModule } from "./communications/communications.module";
     CandidatesModule,
     AdminModule,
     CommunicationsModule,
+    OperationsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
