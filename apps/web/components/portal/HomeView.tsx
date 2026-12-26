@@ -57,17 +57,18 @@ export function HomeView({
 
             <p className="text-[16px] text-[#555F5A] leading-[1.68] max-w-xl">
               MonarQue Group ouvre ce portail aux personnes, collectifs et
-              organisations souhaitant proposer une contribution à la
-              conception, au développement, au déploiement et à la croissance de
-              solutions numériques utiles. Le dépôt s’effectue sans création de
-              compte, avec suivi par référence.
+              organisations souhaitant rejoindre un réseau de collaboration
+              autour de solutions numériques utiles. Les opportunités peuvent
+              concerner la conception, le développement, le déploiement, la
+              commercialisation et la croissance de produits numériques.
             </p>
 
             <div className="bg-[#E8EFEA] rounded-[18px] px-5 py-4 text-sm text-[#10241C] leading-relaxed max-w-xl">
-              Il s’agit d’un parcours de collaboration, et non d’une promesse
-              d’emploi, de contrat ou de rémunération fixe. Les modalités,
-              responsabilités et conditions sont clarifiées avant toute
-              contribution substantielle.
+              Les modalités de collaboration sont définies selon le rôle, la mission et les
+              résultats attendus. Elles peuvent prendre la forme d’une mission,
+              d’honoraires, d’une commission, d’une rémunération liée aux
+              résultats ou d’un autre accord clairement établi avant le début de
+              la contribution.
             </div>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -79,7 +80,7 @@ export function HomeView({
               >
                 {hasDraft
                   ? "Reprendre ma candidature"
-                  : "Proposer ma candidature"}
+                  : "Déposer ma candidature"}
               </Button>
 
               <Button
@@ -306,12 +307,12 @@ export function HomeView({
               Parcours de collaboration
             </p>
             <h2 className="text-[2rem] sm:text-[2.75rem] font-normal leading-[1.08] tracking-[-0.03em] text-[#10241C]">
-              Sept étapes pour clarifier chaque contribution.
+              Sept étapes pour construire une collaboration claire.
             </h2>
             <p className="text-[15px] text-[#555F5A] leading-relaxed">
-              Une candidature ne garantit ni intégration, ni contrat, ni
-              rémunération. Aucun délai de réponse ni résultat n’est promis à
-              l’avance.
+              Votre candidature nous permet d’étudier votre profil et d’identifier les
+              opportunités correspondant à vos compétences, à votre disponibilité
+              et à vos objectifs.
             </p>
           </div>
 
@@ -445,7 +446,7 @@ export function HomeView({
               Candidature ciblée ou spontanée
             </p>
             <h2 className="text-[2rem] sm:text-[2.9rem] font-normal leading-[1.08] tracking-[-0.03em] text-white">
-              Proposer votre contribution au portail.
+              Rejoindre le réseau de collaboration.
             </h2>
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <Button
@@ -456,7 +457,7 @@ export function HomeView({
               >
                 {hasDraft
                   ? "Reprendre ma candidature"
-                  : "Proposer ma candidature"}
+                  : "Déposer ma candidature"}
               </Button>
               <Button
                 variant="outline-light"
