@@ -71,6 +71,9 @@ Ce document centralise les décisions prises pour MonarQue Collaboration Portal.
 
 - La conservation par défaut est de 24 mois, sous réserve des règles applicables et des demandes de suppression.
 - Le consentement au traitement et le consentement au recontact sont séparés.
+- La soumission exige l’acceptation distincte de toutes les notices et
+  confirmations affichées dans l’étape finale. Le recontact est obligatoire à
+  la soumission, mais son autorisation peut ensuite être retirée séparément.
 - Les données collectées sont limitées à ce qui est utile à l’objectif.
 - Les informations médicales, financières détaillées, familiales et les documents d’identité non nécessaires sont évités en V1.
 - Les CV, pièces jointes et fichiers candidats ne sont pas stockés sur le disque applicatif du VPS ; PostgreSQL sur le VPS conserve les données structurées nécessaires, protégées et sauvegardées.

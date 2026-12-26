@@ -35,16 +35,67 @@ Le portail doit accepter :
 7. **Proposition de collaboration**  
    Elle n’est formulée qu’après clarification du rôle, des responsabilités et des conditions.
 
+## Profil du déposant et formulaire adaptatif
+
+Le formulaire distingue trois situations, sans demander à une structure de se
+présenter comme une personne seule :
+
+- **Personne** : identité, âge déclaré facultatif, coordonnées, ville de résidence,
+  fonction actuelle et éventuelle organisation
+  associée ;
+- **Collectif** : nom du référent, nom du collectif et rôle du référent ;
+- **Organisation** : nom du représentant, dénomination de l’organisation et
+  fonction du représentant.
+
+L’âge déclaré est réservé au profil « Personne ». Le nom saisi reste le nom
+affiché du dossier, même lorsque le backend doit conserver un prénom et un nom
+techniques pour rester compatible avec les candidatures historiques.
+
+Le canal de contact est cohérent avec les coordonnées saisies : un numéro est
+requis si le téléphone est choisi et un identifiant Telegram est demandé si
+Telegram est sélectionné. La ville de résidence est distincte du mode de
+collaboration souhaité.
+
+Le profil, le mode de collaboration et l’intitulé de la proposition sont
+enregistrés comme champs structurés. Le backend vérifie à nouveau les champs
+requis pour les collectifs et organisations : une interface cliente ne peut
+donc pas contourner cette distinction. La pièce de présentation principale est
+également reformulée selon le profil : parcours/CV pour une personne,
+présentation du collectif ou de l’organisation pour les deux autres cas.
+
 ## Candidature spontanée
 
-Une candidature spontanée doit être traitée avec le même sérieux qu’une candidature ciblée. Le candidat doit pouvoir indiquer :
+Une candidature spontanée doit être traitée avec le même sérieux qu’une candidature ciblée, sans être forcée de répondre à un besoin actuellement ouvert. Le candidat doit pouvoir indiquer :
 
-- le domaine dans lequel il souhaite contribuer ;
+- l’expertise ou la fonction qu’il propose ;
 - les projets qui l’intéressent ;
 - le type de contribution possible ;
 - la ville ou le mode de travail ;
 - sa disponibilité ;
 - ses attentes.
+
+La liste spontanée est plus large que les domaines ciblés. Elle couvre notamment
+les ressources humaines et le développement organisationnel, la finance et
+l’administration, le juridique et la conformité, ainsi qu’une contribution
+transversale. Ces familles permettent d’accueillir un profil utile sans le
+forcer à choisir une catégorie technique, commerciale ou opérationnelle qui ne
+correspond pas à son expertise.
+
+Pour `Autre expertise ou contribution transversale`, le formulaire affiche un
+champ conditionnel obligatoire. Il demande une description exploitable de
+l’expertise, des compétences mobilisables et des besoins auxquels la personne
+peut répondre. Cette donnée est stockée séparément et affichée dans le dossier
+opérateur ; elle ne dépend pas uniquement du texte général de présentation.
+
+Les précisions de disponibilité, la présentation, les attentes et les langues
+de travail sont également conservées séparément afin de permettre un tri, une
+qualification et un suivi fiables dans le temps.
+
+Une candidature ciblée, à l’inverse, doit toujours être rattachée à un besoin
+activé par MonarQue Group. Les domaines publiés sont présentés dans l’ordre de
+priorité opérationnelle, avec le développement frontend, backend et mobile,
+puis les ventes, le marketing, la communication, les partenariats et les
+opérations en tête de liste.
 
 ## Communication
 

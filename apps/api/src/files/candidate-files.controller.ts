@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Post,
   Param,
@@ -40,8 +41,13 @@ export class CandidateFilesController {
           "application/pdf",
           "application/msword",
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
           "image/jpeg",
           "image/png",
+          "image/webp",
+          "text/plain",
+          "text/csv",
         ]);
         callback(null, allowed.has(file.mimetype));
       },
@@ -50,6 +56,7 @@ export class CandidateFilesController {
   async upload(
     @Param("reference") reference: string,
     @Req() request: RequestWithCandidate,
+    @Body("category") category: string | undefined,
     @UploadedFile() file?: UploadedMemoryFile,
   ) {
     if (!file || !request.candidateId) {
@@ -63,6 +70,7 @@ export class CandidateFilesController {
       mimetype: file.mimetype,
       size: file.size,
       buffer: file.buffer,
+      category,
     });
   }
 

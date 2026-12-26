@@ -6,3 +6,8 @@ coverage/
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
+
+# Local document/email working material and generated review artifacts.
+.mail-revision-*/
+artifacts/

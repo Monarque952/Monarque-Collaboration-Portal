@@ -71,7 +71,18 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 
 ## Statut
 
-La vision, le périmètre fonctionnel, le modèle de collaboration, l’évaluation, la gouvernance et la stack technique de la V1 sont documentés. Le prochain travail est l’implémentation progressive, précédée par la préparation sécurisée de PostgreSQL, Google Drive, OAuth, SMTP, des sauvegardes et du VPS.
+Le parcours public et l’API réelle sont implémentés et validés par typecheck,
+build, tests de services et smoke test HTTP local avec PostgreSQL. Le frontend
+consomme l’API sans mode mock, les brouillons sont protégés par cookie HttpOnly,
+les pièces jointes sont gérées par catégorie et l’espace candidat couvre
+l’accès par code, les messages et les évaluations.
+
+La mise en production publique reste conditionnée par la validation du Compose
+production avec les vrais secrets, le déploiement HTTPS sur
+`partners.monarquegrp.com`, la restauration d’une sauvegarde et le smoke test
+HTTP en CI. L’espace interne dispose maintenant d’une connexion HttpOnly et
+d’une interface branchée sur les routes admin réelles. L’état détaillé se
+trouve dans [l’audit de fonctionnement réel](docs/functional-runtime-audit.md).
 
 ## Propriété
 

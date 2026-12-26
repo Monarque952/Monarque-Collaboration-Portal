@@ -1,5 +1,6 @@
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 
 async function bootstrap(): Promise<void> {
@@ -12,10 +13,11 @@ async function bootstrap(): Promise<void> {
   ) {
     throw new Error("WEB_ORIGIN must be configured in production");
   }
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.set("trust proxy", 1);
   app.enableCors({
     origin: webOrigin ?? true,
-    credentials: false,
+    credentials: Boolean(webOrigin?.length),
   });
   app.use(
     (

@@ -33,6 +33,13 @@ Le backend propriétaire est le seul intermédiaire entre les candidats, l’esp
 
 Le VPS ne doit pas conserver de CV ou de pièce jointe sur son disque. PostgreSQL y conserve les données structurées nécessaires, protégées par authentification, chiffrement, contrôle réseau et sauvegardes. Les fichiers sont téléversés directement vers Drive. Les journaux techniques ne doivent contenir ni nom, ni e-mail, ni téléphone, ni contenu de candidature.
 
+Les pièces jointes sont classées par catégorie (`PHOTO`, `CV`, `PORTFOLIO`,
+`PROJECT`, `CERTIFICATE`, `REFERENCE`, `COMMERCIAL_EXPERIENCE` ou
+`SUPPORT_DEPLOYMENT`). Elles sont conservées dans Google Drive privé et leurs
+métadonnées sont conservées dans PostgreSQL. Les brouillons de formulaire ne
+contiennent jamais de fichier : la reprise utilise un identifiant opaque en
+cookie HttpOnly, avec expiration et suppression explicite.
+
 Le compte Google, le refresh token OAuth et les autres secrets sont fournis par variables d’environnement ou gestionnaire de secrets. Ils ne doivent jamais être écrits dans le dépôt.
 
 ## Accès interne

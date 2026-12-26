@@ -51,6 +51,13 @@ export class CandidateAccessService {
       expiresAt,
     });
 
+    await this.prisma.auditEvent?.create({
+      data: {
+        candidateId: candidate.id,
+        eventType: "CANDIDATE_ACCESS_CODE_REQUESTED",
+      },
+    });
+
     return { accepted: true };
   }
 
@@ -101,6 +108,19 @@ export class CandidateAccessService {
       }),
     ]);
 
+    return { accessToken: rawToken, expiresAt };
+  }
+
+  async createInitialSession(candidateId: string) {
+    const rawToken = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+    await this.prisma.candidateSession.create({
+      data: {
+        candidateId,
+        tokenHash: this.hashSecret(rawToken),
+        expiresAt,
+      },
+    });
     return { accessToken: rawToken, expiresAt };
   }
 

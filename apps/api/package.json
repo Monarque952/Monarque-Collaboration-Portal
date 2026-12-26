@@ -8,7 +8,8 @@
     "lint": "prettier --check src",
     "test": "npm run build && node --test test/*.test.mjs",
     "prisma:validate": "prisma validate",
-    "prisma:generate": "prisma generate --schema prisma/schema.prisma"
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
@@ -19,12 +20,12 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "googleapis": "^148.0.0",
-    "nodemailer": "^10.6.10",
+    "nodemailer": "^6.10.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
+    "@types/node": "^22.13.10",
     "prisma": "^6.5.0",
     "@types/multer": "^1.4.12",
     "@types/nodemailer": "^6.4.17",

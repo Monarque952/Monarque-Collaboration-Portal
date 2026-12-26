@@ -11,4 +11,7 @@ export class UpdateCandidateDto {
   @IsOptional() @IsString() @MaxLength(80) collaborationType?: string;
   @IsOptional() @IsString() @MaxLength(4000) summary?: string;
   @IsOptional() @IsString() @MaxLength(2000) aiUseDeclaration?: string;
+  @IsOptional() @IsString() @MaxLength(160) organization?: string;
+  @IsOptional() @IsString() @MaxLength(500) websiteOrLinkedIn?: string;
+  @IsOptional() @IsString() @MaxLength(5000) projectLinks?: string;
 }

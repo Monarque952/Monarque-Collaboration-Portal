@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,10 +36,10 @@ jobs:
       DATABASE_URL: postgresql://portal:portal@localhost:5432/monarque_portal
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v4
         with:
           node-version: 22
 
@@ -50,6 +51,9 @@ jobs:
 
       - name: Generate Prisma client
         run: npm run prisma:generate --workspace @monarque-collaboration/api
+
+      - name: Apply migrations to CI database
+        run: npm run prisma:migrate:deploy --workspace @monarque-collaboration/api
 
       - name: Run strict project validation
         run: npm run validate

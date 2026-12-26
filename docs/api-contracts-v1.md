@@ -13,11 +13,66 @@ Réponse :
 { "status": "ok", "service": "monarque-collaboration-api" }
 ```
 
+`GET /health/ready`
+
+Vérifie que la base PostgreSQL et les dépendances indispensables au parcours
+réel sont configurées : secret des codes d’accès, dossier Google Drive et SMTP.
+Retourne HTTP 200 avec `status: "ready"` si tout est disponible, sinon HTTP
+503 sans exposer aucune valeur secrète. Cette route est utilisée par le
+healthcheck Docker de production.
+
 ## Candidature
 
 `POST /candidates`
 
 Crée une candidature et retourne sa référence publique.
+
+La création exige le registre complet des acceptations publiées. Les identifiants
+attendus sont PROCESSING:v2, CONTACT:v2, ACCURACY:v1, NON_SALARY:v1,
+COLLABORATION_TERMS:v1 et AI_POLICY:v1. Les doublons, types inconnus et
+versions obsolètes sont refusés côté serveur. Le frontend ne peut donc pas
+fabriquer seul une preuve d’acceptation valide.
+
+Le corps de création conserve explicitement le contexte du dossier :
+
+```json
+{
+  "displayName": "Nom affiché par le candidat",
+  "profileType": "PERSON | COLLECTIVE | ORGANIZATION",
+  "applicationType": "TARGETED | SPONTANEOUS",
+  "targetNeedId": "developpement_logiciel",
+  "expertiseFamily": "ressources_humaines",
+  "expertiseDetails": "Précisions si l'expertise est transversale ou spécialisée",
+  "collaborationMode": "KOLWEZI | LUBUMBASHI | HYBRID | REMOTE",
+  "availabilityDetails": "Deux jours par semaine à partir du mois prochain",
+  "proposalTitle": "Intitulé de la contribution proposée",
+  "presentation": "Présentation structurée du parcours et de la proposition",
+  "expectations": "Cadre de collaboration recherché",
+  "workLanguages": "Français, Swahili",
+  "profileData": {
+    "organization": "Nom du collectif ou de l'organisation",
+    "representativeRole": "Rôle de la personne référente"
+  }
+}
+```
+
+`profileType` vaut `PERSON` par défaut. Pour `COLLECTIVE` et `ORGANIZATION`,
+`profileData.organization` et `profileData.representativeRole` sont obligatoires
+et sont vérifiés côté serveur. Ces champs ne modifient pas le contrat des
+anciennes candidatures : les données historiques restent lisibles avec leurs
+valeurs de repli.
+
+`applicationType` distingue l'intention du dépôt. Pour `TARGETED`,
+`targetNeedId` doit correspondre à un domaine actuellement activé comme besoin
+publié. Pour `SPONTANEOUS`, `targetNeedId` reste vide et `expertiseFamily`
+peut utiliser une famille plus large, notamment `ressources_humaines`,
+`finance_administration`, `juridique_conformite` ou `autre_transversal`.
+Lorsque `expertiseFamily` vaut `autre_transversal`, `expertiseDetails` est
+obligatoire. Les précisions de disponibilité, la présentation, les attentes et
+les langues de travail sont conservées comme champs structurés de l'application
+afin d'être consultables par l'espace interne.
+`primaryDomain` reste accepté pour la compatibilité avec les candidatures
+historiques et sert de valeur de routage affichable.
 
 La réponse ne contient pas de données sensibles :
 
@@ -50,6 +105,11 @@ Authentification candidat obligatoire. Enregistre une demande de retrait et la
 journalise ; la suppression définitive reste une opération de rétention traitée
 par l’équipe interne.
 
+Le retrait séparé du recontact utilise la route
+DELETE /candidates/:reference/me/consents/:kind. Le type CONTACT peut être
+retiré séparément ; l’opération est journalisée et ne supprime pas
+automatiquement la candidature en cours.
+
 ## Accès candidat
 
 `POST /candidates/:reference/access/request`
@@ -79,19 +139,28 @@ Réponse :
 
 ```json
 {
-  "accessToken": "<token>",
   "expiresAt": "2026-12-26T00:00:00.000Z"
 }
 ```
 
-Le token doit être envoyé sous la forme `Authorization: Bearer <token>`.
+La session est placée dans un cookie `HttpOnly`, `SameSite=Lax` et `Secure` en
+production. Le token brut n’est pas retourné au JavaScript du navigateur.
 
 ## Fichiers candidat
 
 `POST /candidates/:reference/files`
 
 Authentification obligatoire par session candidat. Le fichier est envoyé dans le
-champ multipart `file`. Taille maximale : 10 Mo.
+champ multipart `file`. Taille maximale : 10 Mo. Le champ multipart `category`
+accepte `PHOTO`, `CV`, `PORTFOLIO`, `PROJECT`, `CERTIFICATE`, `REFERENCE`,
+`COMMERCIAL_EXPERIENCE`, `SUPPORT_DEPLOYMENT` et `OTHER`. Le backend vérifie
+le type MIME déclaré et une signature minimale du contenu avant l'envoi Drive.
+
+Après la création publique d'une candidature, le backend place aussi une
+session temporaire HttpOnly dans le navigateur ayant effectué la soumission.
+Elle permet de téléverser immédiatement les pièces jointes prévues sans créer
+de compte ni demander une connexion. Le code reçu par e-mail reste le moyen de
+récupérer l'accès depuis un autre navigateur ou après expiration du cookie.
 
 Les fichiers sont stockés dans Google Drive privé. PostgreSQL ne conserve que
 les métadonnées et l’identifiant Drive.
@@ -113,6 +182,63 @@ aucune URL Google Drive n’est exposée.
 Authentification candidat obligatoire. Supprime le fichier Drive et marque sa
 métadonnée locale comme `DELETED`.
 
+## Reprise de candidature
+
+`POST /candidate-drafts`
+
+Enregistre un brouillon uniquement si `{ "remember": true, "data": { ... } }`
+est envoyé. Le serveur place alors dans un cookie HttpOnly, SameSite=Lax et
+expirant sous 30 jours un identifiant opaque ; les données du brouillon ne sont
+jamais placées dans le cookie. Le contenu est limité à 100 Ko et ne doit jamais
+contenir de fichier ou de secret.
+
+`GET /candidate-drafts` restitue le brouillon lié au cookie courant.
+
+`DELETE /candidate-drafts` supprime le brouillon et efface le cookie.
+
 ## Erreurs
 
 Les erreurs de validation retournent HTTP 400. Une session invalide retourne HTTP 401. Une candidature ou un fichier introuvable retourne HTTP 404.
+
+## Administration interne
+
+Les routes d'administration acceptent soit `Authorization: Bearer <token>` pour
+les appels serveur historiques, soit le cookie HttpOnly créé par
+`POST /internal-auth/login`. Les secrets sont fournis hors dépôt par
+`ADMIN_REVIEWER_TOKEN` et `ADMIN_DECISION_MAKER_TOKEN`; ils ne sont jamais
+retournés au navigateur.
+
+- `POST /internal-auth/login` : ouvre une session opérateur avec `{ secret }`.
+- `GET /internal-auth/session` : retourne le rôle et le sujet de la session.
+- `POST /internal-auth/logout` : révoque la session et efface le cookie.
+
+- `GET /admin/candidates` : liste privée filtrable par `status`, `city` et
+  `primaryDomain`.
+- `GET /admin/candidates/:reference` : fiche privée complète, consentements,
+  fichiers, notes et historique.
+- `PATCH /admin/candidates/:reference/status` : change le statut et crée un
+  historique immuable. Les statuts définitifs sont réservés au token décideur.
+- `POST /admin/candidates/:reference/notes` : ajoute une note privée.
+- `POST /candidates/:reference/messages` : crée un message officiel et tente
+  son envoi e-mail ; l'état de livraison est conservé en base.
+- `PATCH /admin/assessments/invitations/:invitationId/status` : met à jour le
+  cycle de revue d'une invitation d'évaluation.
+
+Les routes d'exploitation exigent également un token d'administration :
+
+- `GET /admin/operations/failed-uploads` : inventorie les téléversements Drive
+  à réconcilier ;
+- `POST /admin/operations/access-records/cleanup` : supprime uniquement les
+  codes et sessions d'accès expirés ;
+- `GET /admin/operations/retention-candidates` : liste les candidatures
+  éligibles à une revue de conservation après 24 mois calendaires.
+
+## Messages candidat
+
+`GET /candidates/:reference/messages` exige une session candidat et ne retourne
+que les messages publiés au candidat. Les notes privées, les métadonnées de
+livraison et les événements d'audit ne sont jamais retournés par cette route.
+
+Les tokens d'administration par secret d'environnement constituent le
+mécanisme de lancement actuel. Une authentification Google/OIDC doit être
+ajoutée avant une ouverture multi-utilisateur de l'espace interne.

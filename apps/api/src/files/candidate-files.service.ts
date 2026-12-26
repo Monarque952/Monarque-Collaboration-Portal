@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { GoogleDriveStorage } from "../storage/google-drive.storage";
 
@@ -9,6 +13,59 @@ export interface CandidateUpload {
   mimetype: string;
   size: number;
   buffer: Buffer;
+  category?: string;
+}
+
+export const CANDIDATE_FILE_CATEGORIES = [
+  "PHOTO",
+  "CV",
+  "PORTFOLIO",
+  "PROJECT",
+  "CERTIFICATE",
+  "REFERENCE",
+  "COMMERCIAL_EXPERIENCE",
+  "SUPPORT_DEPLOYMENT",
+  "OTHER",
+] as const;
+
+const TEXT_MIME_TYPES = new Set(["text/plain", "text/csv"]);
+const ZIP_MIME_TYPES = new Set([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+
+function hasPrefix(buffer: Buffer, prefix: number[]): boolean {
+  return prefix.every((byte, index) => buffer[index] === byte);
+}
+
+function hasWebpSignature(buffer: Buffer): boolean {
+  return (
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  );
+}
+
+function validateContent(mimeType: string, buffer: Buffer): void {
+  if (buffer.length === 0) {
+    throw new BadRequestException("Le fichier est vide");
+  }
+  const valid =
+    (mimeType === "application/pdf" &&
+      buffer.subarray(0, 5).toString() === "%PDF-") ||
+    (mimeType === "image/jpeg" && hasPrefix(buffer, [0xff, 0xd8, 0xff])) ||
+    (mimeType === "image/png" && hasPrefix(buffer, [0x89, 0x50, 0x4e, 0x47])) ||
+    (mimeType === "image/webp" && hasWebpSignature(buffer)) ||
+    (mimeType === "application/msword" &&
+      hasPrefix(buffer, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) ||
+    (ZIP_MIME_TYPES.has(mimeType) &&
+      hasPrefix(buffer, [0x50, 0x4b, 0x03, 0x04])) ||
+    (TEXT_MIME_TYPES.has(mimeType) && !buffer.includes(0));
+  if (!valid) {
+    throw new BadRequestException(
+      "Le contenu du fichier ne correspond pas à son type",
+    );
+  }
 }
 
 @Injectable()
@@ -19,6 +76,11 @@ export class CandidateFilesService {
   ) {}
 
   async upload(input: CandidateUpload) {
+    const category = input.category ?? "OTHER";
+    if (!(CANDIDATE_FILE_CATEGORIES as readonly string[]).includes(category)) {
+      throw new BadRequestException("Catégorie de fichier invalide");
+    }
+    validateContent(input.mimetype, input.buffer);
     const candidate = await this.prisma.candidate.findFirst({
       where: { id: input.candidateId, reference: input.reference },
       select: { id: true },
@@ -30,6 +92,7 @@ export class CandidateFilesService {
         candidateId: input.candidateId,
         fileName: input.originalname,
         mimeType: input.mimetype,
+        category,
         sizeBytes: input.size,
         status: "UPLOADING",
       },
@@ -37,6 +100,7 @@ export class CandidateFilesService {
         id: true,
         fileName: true,
         mimeType: true,
+        category: true,
         sizeBytes: true,
         createdAt: true,
       },
@@ -81,6 +145,7 @@ export class CandidateFilesService {
         id: true,
         fileName: true,
         mimeType: true,
+        category: true,
         sizeBytes: true,
         createdAt: true,
       },
@@ -98,6 +163,7 @@ export class CandidateFilesService {
       id: availableFile.id,
       fileName: availableFile.fileName,
       mimeType: availableFile.mimeType,
+      category: availableFile.category,
       sizeBytes: Number(availableFile.sizeBytes ?? input.size),
       uploadedAt: availableFile.createdAt,
     };
@@ -131,6 +197,7 @@ export class CandidateFilesService {
         id: true,
         fileName: true,
         mimeType: true,
+        category: true,
         sizeBytes: true,
         createdAt: true,
       },

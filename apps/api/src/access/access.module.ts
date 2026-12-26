@@ -7,6 +7,6 @@ import { EmailSender } from "./email.sender";
 @Module({
   controllers: [AccessController],
   providers: [CandidateAccessService, CandidateSessionGuard, EmailSender],
-  exports: [CandidateAccessService, CandidateSessionGuard],
+  exports: [CandidateAccessService, CandidateSessionGuard, EmailSender],
 })
 export class AccessModule {}
