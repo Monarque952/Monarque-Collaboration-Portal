@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { CandidateStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { serializeCandidateFile } from "../files/candidate-file-serialization";
 
 function retentionCutoff(now: Date): Date {
   const cutoff = new Date(now);
@@ -12,11 +13,12 @@ function retentionCutoff(now: Date): Date {
 export class OperationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  listFailedUploads() {
-    return this.prisma.candidateFile.findMany({
+  async listFailedUploads() {
+    const files = await this.prisma.candidateFile.findMany({
       where: { status: "UPLOAD_FAILED" },
       orderBy: { updatedAt: "asc" },
     });
+    return files.map(serializeCandidateFile);
   }
 
   listFailedCommunications() {

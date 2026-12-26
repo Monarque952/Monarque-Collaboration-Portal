@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { GoogleDriveStorage } from "../storage/google-drive.storage";
+import { serializeCandidateFile } from "./candidate-file-serialization";
 
 export interface CandidateUpload {
   candidateId: string;
@@ -226,7 +227,7 @@ export class CandidateFilesService {
   }
 
   async listForCandidate(candidateId: string, reference: string) {
-    return this.prisma.candidateFile.findMany({
+    const files = await this.prisma.candidateFile.findMany({
       where: { candidateId, candidate: { reference }, status: "AVAILABLE" },
       select: {
         id: true,
@@ -238,6 +239,7 @@ export class CandidateFilesService {
       },
       orderBy: { createdAt: "desc" },
     });
+    return files.map(serializeCandidateFile);
   }
 
   async deleteForCandidate(
