@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import { CookieNotice } from "@/components/portal/CookieNotice";
+import { AnalyticsLoader } from "@/components/analytics/AnalyticsLoader";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -127,6 +128,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {children}
+        <AnalyticsLoader />
         <CookieNotice />
       </body>
     </html>

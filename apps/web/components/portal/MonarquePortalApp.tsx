@@ -14,6 +14,7 @@ import {
 import { PortalHeader } from "@/components/portal/PortalHeader";
 import { PortalFooter } from "@/components/portal/PortalFooter";
 import { HomeView } from "@/components/portal/HomeView";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 function DynamicViewFallback({ label }: { label: string }) {
   return (
@@ -77,6 +78,9 @@ export function MonarquePortalApp() {
         if (!mounted || !existing || draftInteractionRef.current) return;
         setDraft(existing);
         setHasActiveDraft(Boolean(existing.draftId));
+        trackAnalyticsEvent("application_draft_resumed", {
+          step: existing.currentStep,
+        });
       })
       .catch(() => {
         // Aucun brouillon restaurable.
@@ -97,6 +101,10 @@ export function MonarquePortalApp() {
   }, []);
 
   const handleNavigate = (nextView: PortalView, sectionId?: string) => {
+    trackAnalyticsEvent("portal_view", {
+      view: nextView,
+      ...(sectionId ? { section: sectionId } : {}),
+    });
     setView(nextView);
 
     if (nextView === "home" && sectionId) {
@@ -120,6 +128,12 @@ export function MonarquePortalApp() {
     kind?: ApplicationKind;
   }) => {
     draftInteractionRef.current = true;
+    const kind = options?.kind ?? draft.collaboration.applicationKind;
+    trackAnalyticsEvent("cta_click", {
+      cta: "application",
+      application_kind: kind,
+    });
+    trackAnalyticsEvent("application_start", { application_kind: kind });
     if (options?.domain || options?.kind) {
       setDraft((prev) => ({
         ...prev,

@@ -175,9 +175,9 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
   },
   cookies: {
     eyebrow: "Politique des cookies",
-    title: "Des cookies limités à ce qui est nécessaire.",
+    title: "Des cookies limités et une mesure d’audience maîtrisée.",
     description:
-      "MonarQue Group utilise des cookies techniques pour faire fonctionner le portail, sécuriser les accès et permettre la reprise ou le suivi d’une candidature. Aucun cookie publicitaire, de profilage ou de suivi commercial n’est utilisé sur le portail.",
+      "MonarQue Group utilise des cookies techniques pour faire fonctionner le portail, sécuriser les accès et permettre la reprise ou le suivi d’une candidature. Une mesure d’audience anonyme peut être activée séparément pour comprendre l’utilisation des pages et améliorer le parcours, sans publicité ni profilage commercial.",
     sections: [
       {
         title: "Cookies utilisés par le portail",
@@ -189,7 +189,8 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
           "mc_candidate_session : session sécurisée de l’espace candidat, valable au maximum 24 heures ;",
           "mc_candidate_reference : référence technique temporaire permettant de retrouver le dossier dans le navigateur, valable au maximum 24 heures ;",
           "mc_admin_session : session sécurisée de l’espace interne, valable au maximum 8 heures ;",
-          "mc_cookie_notice : mémorisation de la fermeture de cette information, valable 180 jours.",
+          "mc_cookie_notice : mémorisation de la fermeture de cette information, valable 180 jours ;",
+          "mc_analytics_consent : mémorisation de votre choix concernant la mesure d’audience, valable 180 jours, uniquement lorsque cette option est activée.",
         ],
       },
       {
@@ -205,9 +206,9 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
         ],
       },
       {
-        title: "Aucun traceur optionnel actuellement",
+        title: "Mesure d’audience optionnelle",
         paragraphs: [
-          "Le portail n’utilise actuellement aucun outil d’analyse d’audience, pixel publicitaire, réseau social intégré ou autre traceur optionnel. Si une fonctionnalité optionnelle est ajoutée, elle fera l’objet d’une information et d’un choix distincts avant son activation.",
+          "La mesure d’audience est optionnelle et chargée uniquement après votre autorisation. Elle utilise Umami, hébergé sur l’infrastructure de MonarQue Group, pour mesurer les pages, les clics utiles et les étapes anonymisées du parcours. Aucun nom, e-mail, téléphone, référence de dossier, nom de fichier ou contenu de candidature ne lui est transmis. Aucun pixel publicitaire, réseau social intégré ou suivi intersites n’est utilisé.",
         ],
       },
       {

@@ -24,6 +24,7 @@ import {
   UploadedDocument,
 } from "@/types/portal";
 import { cn } from "@/lib/utils";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export interface FileUploaderProps {
   documents: UploadedDocument[];
@@ -335,6 +336,22 @@ export function FileUploader({
     Boolean,
   ) as ContributionDomainId[];
 
+  const fileSizeBucket = (sizeBytes: number): string => {
+    if (sizeBytes < 1_000_000) return "lt_1mb";
+    if (sizeBytes < 5_000_000) return "1_to_5mb";
+    if (sizeBytes < 10_000_000) return "5_to_10mb";
+    return "gte_10mb";
+  };
+
+  const mimeCategory = (mimeType: string): string => {
+    if (mimeType === "application/pdf") return "pdf";
+    if (mimeType.startsWith("image/")) return "image";
+    if (mimeType.includes("word") || mimeType.includes("document")) {
+      return "document";
+    }
+    return "other";
+  };
+
   const handleAddFiles = async (
     category: DocumentCategory,
     selectedFiles: File[],
@@ -373,6 +390,11 @@ export function FileUploader({
       };
 
       onChange((prev) => [...prev, pendingDoc]);
+      trackAnalyticsEvent("application_file_upload_started", {
+        slot_category: category,
+        mime_category: mimeCategory(file.type),
+        size_bucket: fileSizeBucket(file.size),
+      });
 
       try {
         const uploaded = await uploadDocument(file, category, (percent) => {
@@ -386,6 +408,11 @@ export function FileUploader({
         onChange((prev) =>
           prev.map((item) => (item.id === tempId ? uploaded : item)),
         );
+        trackAnalyticsEvent("application_file_upload_succeeded", {
+          slot_category: category,
+          mime_category: mimeCategory(file.type),
+          size_bucket: fileSizeBucket(file.size),
+        });
       } catch (err) {
         const apiErr = err as ApiError;
         onChange((prev) => prev.filter((item) => item.id !== tempId));
@@ -394,13 +421,27 @@ export function FileUploader({
           [category]:
             apiErr?.message ?? "Le fichier sélectionné n’a pas pu être ajouté.",
         }));
+        trackAnalyticsEvent("application_file_upload_failed", {
+          slot_category: category,
+          mime_category: mimeCategory(file.type),
+          size_bucket: fileSizeBucket(file.size),
+          reason: "request_failed",
+        });
       }
     }
   };
 
   const handleDeleteFile = async (id: string) => {
+    const documentToRemove = documents.find((document) => document.id === id);
     await removeDocument(id);
     onChange((prev) => prev.filter((d) => d.id !== id));
+    if (documentToRemove) {
+      trackAnalyticsEvent("application_file_removed", {
+        slot_category: documentToRemove.category,
+        mime_category: mimeCategory(documentToRemove.mimeType),
+        size_bucket: fileSizeBucket(documentToRemove.sizeBytes),
+      });
+    }
   };
 
   return (

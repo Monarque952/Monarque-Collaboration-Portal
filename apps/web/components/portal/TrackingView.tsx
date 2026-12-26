@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusTimeline } from "@/components/ui/StatusTimeline";
 import { CandidateAccessPanel } from "@/components/portal/CandidateAccessPanel";
 import { cn } from "@/lib/utils";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export interface TrackingViewProps {
   initialReference?: string;
@@ -48,11 +49,13 @@ export function TrackingView({
     setErrorMsg("");
     setSearchState("loading");
     setRecord(null);
+    trackAnalyticsEvent("tracking_search_attempted");
 
     try {
       const result = await getApplicationStatus(trimmed);
       setRecord(result);
       setSearchState("success");
+      trackAnalyticsEvent("tracking_search_succeeded");
     } catch (err) {
       const apiErr = err as ApiError;
       if (apiErr?.code === "NOT_FOUND") {
@@ -64,6 +67,9 @@ export function TrackingView({
         apiErr?.message ??
           "Une erreur est survenue lors de la consultation du dossier.",
       );
+      trackAnalyticsEvent("tracking_search_failed", {
+        reason: apiErr?.code === "NOT_FOUND" ? "not_found" : "request_error",
+      });
     }
   };
 
@@ -76,6 +82,7 @@ export function TrackingView({
         if (!active) return;
         setRecord(result);
         setSearchState("success");
+        trackAnalyticsEvent("tracking_search_succeeded");
       })
       .catch((err) => {
         if (!active) return;
@@ -85,6 +92,9 @@ export function TrackingView({
           apiErr?.message ??
             "Une erreur est survenue lors de la consultation du dossier.",
         );
+        trackAnalyticsEvent("tracking_search_failed", {
+          reason: apiErr?.code === "NOT_FOUND" ? "not_found" : "request_error",
+        });
       });
 
     return () => {

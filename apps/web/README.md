@@ -19,11 +19,19 @@ Le serveur démarre sur `http://localhost:3000`. Le fichier `.env.local` peut
 ```text
 NEXT_PUBLIC_API_BASE_URL=/api
 API_PROXY_TARGET=http://localhost:3001
+
+# Facultatif en développement ; l’analytics reste désactivé si ces valeurs sont vides.
+NEXT_PUBLIC_UMAMI_WEBSITE_ID=
+NEXT_PUBLIC_UMAMI_SCRIPT_URL=https://analytics.monarquegrp.com/script.js
 ```
 
 Le proxy Next.js permet au navigateur de rester en same-origin pendant le
 développement. Les cookies HttpOnly de brouillon et de session ne sont donc
 pas stockés dans `localStorage` et sont envoyés avec `credentials: include`.
+
+La mesure d’audience est chargée uniquement après autorisation explicite. Les
+événements envoyés sont anonymes et limités à des valeurs contrôlées ; aucune
+donnée de candidature n’est transmise à Umami.
 
 ## Production
 
