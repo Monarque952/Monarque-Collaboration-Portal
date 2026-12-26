@@ -35,6 +35,37 @@ const ZIP_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ]);
 
+const GENERIC_MIME_TYPES = new Set([
+  "",
+  "application/octet-stream",
+  "binary/octet-stream",
+]);
+
+const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pptx":
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".txt": "text/plain",
+  ".csv": "text/csv",
+};
+
+export function normalizeCandidateFileMimeType(
+  fileName: string,
+  reportedMimeType: string,
+): string {
+  if (!GENERIC_MIME_TYPES.has(reportedMimeType)) return reportedMimeType;
+  const extension = fileName.slice(fileName.lastIndexOf(".")).toLowerCase();
+  return MIME_TYPES_BY_EXTENSION[extension] ?? reportedMimeType;
+}
+
 function hasPrefix(buffer: Buffer, prefix: number[]): boolean {
   return prefix.every((byte, index) => buffer[index] === byte);
 }
@@ -80,7 +111,11 @@ export class CandidateFilesService {
     if (!(CANDIDATE_FILE_CATEGORIES as readonly string[]).includes(category)) {
       throw new BadRequestException("Catégorie de fichier invalide");
     }
-    validateContent(input.mimetype, input.buffer);
+    const mimeType = normalizeCandidateFileMimeType(
+      input.originalname,
+      input.mimetype,
+    );
+    validateContent(mimeType, input.buffer);
     const candidate = await this.prisma.candidate.findFirst({
       where: { id: input.candidateId, reference: input.reference },
       select: { id: true },
@@ -91,7 +126,7 @@ export class CandidateFilesService {
       data: {
         candidateId: input.candidateId,
         fileName: input.originalname,
-        mimeType: input.mimetype,
+        mimeType,
         category,
         sizeBytes: input.size,
         status: "UPLOADING",
@@ -110,7 +145,7 @@ export class CandidateFilesService {
       const stored = await this.drive.uploadCandidateFile({
         candidateId: input.candidateId,
         fileName: input.originalname,
-        mimeType: input.mimetype,
+        mimeType,
         content: input.buffer,
       });
 

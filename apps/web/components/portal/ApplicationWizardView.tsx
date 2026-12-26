@@ -1659,6 +1659,12 @@ export function ApplicationWizardView({
                         onChange={handleDocumentsChange}
                         slotErrors={docErrors}
                       />
+                      <p className="text-xs leading-relaxed text-[#555F5A]">
+                        Les pièces sélectionnées sont préparées dans votre
+                        navigateur puis transmises de façon sécurisée au moment
+                        de l’envoi final. Si une pièce est refusée, le motif
+                        sera affiché sans effacer votre dossier.
+                      </p>
                     </div>
                   )}
 
