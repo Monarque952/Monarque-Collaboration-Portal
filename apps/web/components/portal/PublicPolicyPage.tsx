@@ -32,7 +32,7 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
       {
         title: "Ce que signifie une candidature",
         paragraphs: [
-          "Une candidature permet à MonarQue Group de comprendre un parcours, une expertise, un contexte et une manière de contribuer. Elle ne constitue ni une promesse d’intégration, ni une promesse de contrat, ni une promesse de rémunération.",
+          "Une candidature permet à MonarQue Group de comprendre votre parcours, votre expertise, vos objectifs et la manière dont vous pourriez contribuer. Elle ouvre un parcours d’étude, sans engager automatiquement MonarQue Group ni le candidat. Lorsqu’une opportunité correspond à votre profil, les conditions de collaboration sont discutées séparément et clarifiées avant toute mission.",
           "Une candidature ciblée répond à un besoin publié. Une candidature spontanée présente une expertise ou une contribution complémentaire qui peut être utile à MonarQue Group.",
         ],
       },
@@ -40,19 +40,25 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
         title: "Les modes de collaboration",
         paragraphs: [
           "Les collaborations peuvent être envisagées à Kolwezi, à Lubumbashi, en mode hybride ou à distance selon le rôle, le profil et le contexte du projet.",
-          "La disponibilité et le mode indiqués dans le formulaire expriment une préférence ou une possibilité du candidat. Ils ne constituent pas un engagement de MonarQue Group.",
+          "La disponibilité et le mode indiqués dans le formulaire nous aident à identifier les opportunités compatibles avec votre situation. Ils seront confirmés avec vous avant toute proposition concrète.",
+        ],
+      },
+      {
+        title: "Les modalités de collaboration",
+        paragraphs: [
+          "Selon le rôle, la mission et les résultats attendus, une collaboration peut prendre la forme d’une mission rémunérée, d’honoraires, d’une commission, d’une rémunération liée aux résultats ou d’une autre contrepartie clairement établie avant le début de la contribution.",
         ],
       },
       {
         title: "Avant une contribution importante",
         paragraphs: [
-          "Aucune contribution substantielle ne doit commencer sur la base d’un accord verbal ambigu. Avant toute mission ou implication importante, MonarQue Group clarifie avec la personne ou la structure concernée le cadre applicable.",
+          "Aucune contribution substantielle ne doit commencer sans accord préalable suffisamment clair. Avant toute mission ou implication importante, MonarQue Group clarifie avec la personne ou la structure concernée le rôle, les objectifs, la durée, les livrables et la rémunération ou contrepartie applicable.",
         ],
         bullets: [
           "le rôle et le niveau de responsabilité ;",
           "le projet concerné et les objectifs ;",
           "le temps d’implication et les livrables attendus ;",
-          "les modalités financières éventuelles ;",
+          "les modalités de rémunération ou de contrepartie convenues ;",
           "la confidentialité et la propriété intellectuelle ;",
           "les conditions d’arrêt de la collaboration.",
         ],
@@ -60,13 +66,13 @@ const POLICY_CONTENT: Record<PolicyKind, PolicyContent> = {
       {
         title: "Évaluations et contributions d’essai",
         paragraphs: [
-          "Les évaluations doivent rester courtes, ciblées, fictives ou suffisamment génériques pour ne pas devenir une production gratuite directement exploitable. Une mission qui dépasse le cadre d’une évaluation raisonnable doit faire l’objet d’un accord distinct.",
+          "Les évaluations sont courtes, ciblées et proportionnées au rôle envisagé. Elles servent à comprendre votre démarche et ne remplacent pas une mission. Elles ne doivent pas devenir une production gratuite directement exploitable ; toute contribution dépassant ce cadre fait l’objet d’un accord distinct.",
         ],
       },
       {
         title: "Une relation fondée sur la clarté",
         paragraphs: [
-          "MonarQue Group peut demander des précisions, mettre une candidature en attente ou ne pas lui donner suite. Un recontact ultérieur n’est possible que si la personne l’a accepté séparément dans le formulaire. Toute proposition concrète est clarifiée séparément avant acceptation.",
+          "MonarQue Group peut demander des précisions, mettre une candidature en attente ou ne pas lui donner suite. Lorsqu’une opportunité correspond à votre profil, toute proposition concrète est clarifiée séparément avant acceptation, notamment son rôle, ses objectifs et ses modalités de rémunération ou de contrepartie.",
         ],
       },
     ],
@@ -255,7 +261,7 @@ export function PublicPolicyPage({ kind }: { kind: PolicyKind }) {
                 showArrowBadge
                 onClick={() => navigateFromPolicy("apply")}
               >
-                Proposer ma candidature
+                Déposer ma candidature
               </Button>
               <Button
                 variant="secondary"

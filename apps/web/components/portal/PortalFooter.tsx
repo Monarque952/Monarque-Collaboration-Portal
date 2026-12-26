@@ -69,7 +69,7 @@ export function PortalFooter({ onNavigate }: PortalFooterProps) {
                   onClick={() => onNavigate("apply")}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Proposer ma candidature
+                  Déposer ma candidature
                 </button>
               </li>
               <li>

@@ -58,8 +58,10 @@ export function ConfirmationView({
 
               <p className="text-[15.5px] text-[#555F5A] leading-relaxed max-w-xl">
                 Conservez cette référence pour suivre l’avancement de votre
-                dossier sans créer de compte. Ce dépôt ne garantit ni
-                intégration, ni contrat, ni rémunération.
+                dossier sans créer de compte. La suite dépend de l’étude de
+                votre profil ; si une collaboration est envisagée, son cadre et
+                sa rémunération ou contrepartie seront clarifiés avant toute
+                contribution.
               </p>
             </div>
 

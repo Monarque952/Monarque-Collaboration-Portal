@@ -305,7 +305,7 @@ export function TrackingView({
                     showArrowBadge
                     onClick={onStartOrResumeApplication}
                   >
-                    Proposer ma candidature
+                    Déposer ma candidature
                   </Button>
                 }
               >

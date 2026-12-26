@@ -591,12 +591,14 @@ export function ApplicationWizardView({
                 {selectedKind?.label ?? "Candidature"} · Sans compte
               </p>
               <h1 className="text-[2.25rem] sm:text-[3.05rem] font-normal leading-[1.06] tracking-[-0.032em] text-[#10241C]">
-                Proposer ma candidature.
+                Déposer ma candidature.
               </h1>
               <p className="text-[15px] text-[#555F5A] leading-[1.65] max-w-md">
-                Il s’agit d’un parcours de collaboration, et non d’une promesse
-                d’emploi, de contrat ou de rémunération fixe. La durée dépend
-                des informations et pièces de votre dossier.
+                Ce parcours nous permet de comprendre votre profil et
+                d’identifier les opportunités correspondant à vos compétences et
+                à vos objectifs. Si une collaboration est envisagée, son rôle,
+                ses objectifs, sa durée et sa rémunération ou contrepartie sont
+                clarifiés avant toute contribution.
               </p>
             </div>
 
@@ -1508,7 +1510,7 @@ export function ApplicationWizardView({
                             });
                           }}
                           error={errors.acknowledgeNonSalary}
-                          label="J’ai compris que cette candidature ne garantit ni intégration, ni contrat, ni rémunération."
+                          label="Je comprends que le dépôt de ma candidature ouvre un parcours d’étude et ne vaut pas engagement automatique. Toute mission ou contribution substantielle fera l’objet d’un accord préalable précisant notamment le rôle, la durée, les livrables et la rémunération ou contrepartie."
                         />
 
                         <CheckboxField
@@ -1726,7 +1728,7 @@ export function ApplicationWizardView({
                         showArrowBadge
                         onClick={handleSubmit}
                       >
-                        Proposer ma candidature
+                        Déposer ma candidature
                       </Button>
                     )}
                   </div>
