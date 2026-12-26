@@ -176,11 +176,11 @@ export function ApplicationWizardView({
   useEffect(() => {
     const hasContent = Boolean(
       draft.identity.fullName.trim() ||
-        draft.identity.email.trim() ||
-        draft.collaboration.targetNeedId ||
-        draft.collaboration.spontaneousExpertise ||
-        draft.proposal.title.trim() ||
-        draft.proposal.presentation.trim(),
+      draft.identity.email.trim() ||
+      draft.collaboration.targetNeedId ||
+      draft.collaboration.spontaneousExpertise ||
+      draft.proposal.title.trim() ||
+      draft.proposal.presentation.trim(),
     );
     if (!hasContent) return;
 
@@ -1184,8 +1184,7 @@ export function ApplicationWizardView({
                               collaboration: {
                                 ...draft.collaboration,
                                 secondaryNeedId: e.target.value as
-                                  | ContributionDomainId
-                                  | "",
+                                  ContributionDomainId | "",
                               },
                             })
                           }
