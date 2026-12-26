@@ -176,11 +176,11 @@ export function ApplicationWizardView({
   useEffect(() => {
     const hasContent = Boolean(
       draft.identity.fullName.trim() ||
-      draft.identity.email.trim() ||
-      draft.collaboration.targetNeedId ||
-      draft.collaboration.spontaneousExpertise ||
-      draft.proposal.title.trim() ||
-      draft.proposal.presentation.trim(),
+        draft.identity.email.trim() ||
+        draft.collaboration.targetNeedId ||
+        draft.collaboration.spontaneousExpertise ||
+        draft.proposal.title.trim() ||
+        draft.proposal.presentation.trim(),
     );
     if (!hasContent) return;
 
@@ -594,10 +594,10 @@ export function ApplicationWizardView({
                 Déposer ma candidature.
               </h1>
               <p className="text-[15px] text-[#555F5A] leading-[1.65] max-w-md">
-                Ce parcours nous permet de comprendre votre profil et d’identifier les
-                opportunités correspondant à vos compétences et à vos objectifs.
-                Les conditions d’une éventuelle collaboration sont clarifiées
-                avant toute proposition.
+                Ce parcours nous permet de comprendre votre profil et
+                d’identifier les opportunités correspondant à vos compétences et
+                à vos objectifs. Les conditions d’une éventuelle collaboration
+                sont clarifiées avant toute proposition.
               </p>
             </div>
 
@@ -1184,7 +1184,8 @@ export function ApplicationWizardView({
                               collaboration: {
                                 ...draft.collaboration,
                                 secondaryNeedId: e.target.value as
-                                  ContributionDomainId | "",
+                                  | ContributionDomainId
+                                  | "",
                               },
                             })
                           }
