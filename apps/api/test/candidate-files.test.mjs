@@ -4,6 +4,7 @@ import {
   CandidateFilesService,
   normalizeCandidateFileMimeType,
 } from "../dist/files/candidate-files.service.js";
+import { serializeCandidateFile } from "../dist/files/candidate-file-serialization.js";
 
 test("generic browser MIME types are normalized from the file extension", () => {
   assert.equal(
@@ -14,6 +15,16 @@ test("generic browser MIME types are normalized from the file extension", () => 
     normalizeCandidateFileMimeType("cv.docx", "binary/octet-stream"),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   );
+});
+
+test("candidate file sizes are JSON-safe after Prisma BigInt reads", () => {
+  const serialized = serializeCandidateFile({
+    id: "file-1",
+    sizeBytes: 329n,
+  });
+
+  assert.deepEqual(serialized, { id: "file-1", sizeBytes: 329 });
+  assert.doesNotThrow(() => JSON.stringify(serialized));
 });
 
 function createPrisma({ driveAvailable = true } = {}) {

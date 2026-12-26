@@ -6,6 +6,7 @@ import {
 import { CandidateStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { GoogleDriveStorage } from "../storage/google-drive.storage";
+import { serializeCandidateFile } from "../files/candidate-file-serialization";
 import { AdminListDto } from "./dto/admin-list.dto";
 import { AdminRole } from "./admin.guard";
 
@@ -22,8 +23,8 @@ export class AdminService {
     private readonly drive: GoogleDriveStorage,
   ) {}
 
-  list(filters: AdminListDto) {
-    return this.prisma.candidate.findMany({
+  async list(filters: AdminListDto) {
+    const candidates = await this.prisma.candidate.findMany({
       where: {
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.city ? { city: filters.city } : {}),
@@ -38,6 +39,12 @@ export class AdminService {
       },
       orderBy: { createdAt: "desc" },
     });
+    return candidates.map((candidate) => ({
+      ...candidate,
+      ...(Array.isArray(candidate.files)
+        ? { files: candidate.files.map(serializeCandidateFile) }
+        : {}),
+    }));
   }
 
   async get(reference: string) {
@@ -65,7 +72,12 @@ export class AdminService {
       },
     });
     if (!candidate) throw new NotFoundException("Candidature introuvable");
-    return candidate;
+    return {
+      ...candidate,
+      ...(Array.isArray(candidate.files)
+        ? { files: candidate.files.map(serializeCandidateFile) }
+        : {}),
+    };
   }
 
   async downloadFile(reference: string, fileId: string) {
