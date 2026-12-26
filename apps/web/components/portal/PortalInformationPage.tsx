@@ -36,13 +36,12 @@ function InformationPageIntro({ kind }: PortalInformationPageProps) {
           Parcours de collaboration
         </p>
         <h1 className="text-[2.3rem] sm:text-[3.1rem] font-normal leading-[1.07] tracking-[-0.032em] text-[#10241C]">
-          Sept étapes pour clarifier chaque contribution.
+          Sept étapes pour construire une collaboration claire.
         </h1>
         <p className="text-[16px] text-[#555F5A] leading-[1.68] max-w-2xl">
-          Une candidature ne garantit ni intégration, ni contrat, ni
-          rémunération. Chaque étape sert à comprendre le parcours, les preuves
-          disponibles, le rôle envisagé et les conditions d’une collaboration
-          éventuelle.
+          Votre candidature nous permet d’étudier votre parcours, vos preuves,
+          vos objectifs et la manière dont vous pourriez contribuer. Chaque étape
+          prépare une éventuelle collaboration dans un cadre clair.
         </p>
       </>
     );
