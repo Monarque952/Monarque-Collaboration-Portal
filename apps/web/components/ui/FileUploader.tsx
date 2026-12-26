@@ -236,7 +236,7 @@ function DocumentSlotRow({
                               className="h-3.5 w-3.5 text-[#4E8A35]"
                               aria-hidden="true"
                             />
-                            Prêt · {file.uploadedAt}
+                            Prêt pour l’envoi final
                           </span>
                         )}
                       </div>

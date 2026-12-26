@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CandidateFilesService } from "../dist/files/candidate-files.service.js";
+import {
+  CandidateFilesService,
+  normalizeCandidateFileMimeType,
+} from "../dist/files/candidate-files.service.js";
+
+test("generic browser MIME types are normalized from the file extension", () => {
+  assert.equal(
+    normalizeCandidateFileMimeType("cv.pdf", "application/octet-stream"),
+    "application/pdf",
+  );
+  assert.equal(
+    normalizeCandidateFileMimeType("cv.docx", "binary/octet-stream"),
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+});
 
 function createPrisma({ driveAvailable = true } = {}) {
   const records = [];
@@ -69,6 +83,34 @@ test("file upload records an available Drive-backed file", async () => {
   assert.equal(prisma.records[0].status, "AVAILABLE");
   assert.equal(prisma.records[0].driveFileId, "drive-file-1");
   assert.equal(prisma.audits[0].eventType, "CANDIDATE_FILE_UPLOADED");
+});
+
+test("file upload validates a PDF reported as generic binary data", async () => {
+  const prisma = createPrisma();
+  let receivedMimeType;
+  const drive = {
+    uploadCandidateFile: async ({ mimeType }) => {
+      receivedMimeType = mimeType;
+      return {
+        driveFileId: "drive-file-1",
+        fileName: "candidate-1__resume.pdf",
+        mimeType,
+        sizeBytes: 42,
+      };
+    },
+  };
+  const service = new CandidateFilesService(prisma, drive);
+
+  await service.upload({
+    candidateId: "candidate-1",
+    reference: "MC-2026-TEST",
+    originalname: "resume.pdf",
+    mimetype: "application/octet-stream",
+    size: 42,
+    buffer: Buffer.from("%PDF-test"),
+  });
+
+  assert.equal(receivedMimeType, "application/pdf");
 });
 
 test("file upload retains a failed attempt for reconciliation", async () => {

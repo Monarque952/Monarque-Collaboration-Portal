@@ -26,6 +26,46 @@ type UploadedMemoryFile = {
   buffer: Buffer;
 };
 
+const ALLOWED_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+  "text/csv",
+]);
+
+const ALLOWED_EXTENSIONS = new Set([
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".xlsx",
+  ".pptx",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".txt",
+  ".csv",
+]);
+
+const GENERIC_MIME_TYPES = new Set([
+  "",
+  "application/octet-stream",
+  "binary/octet-stream",
+]);
+
+function hasAllowedExtension(fileName: string): boolean {
+  const normalized = fileName.toLowerCase();
+  return [...ALLOWED_EXTENSIONS].some((extension) =>
+    normalized.endsWith(extension),
+  );
+}
+
 @Controller("candidates/:reference/files")
 export class CandidateFilesController {
   constructor(private readonly files: CandidateFilesService) {}
@@ -37,19 +77,11 @@ export class CandidateFilesController {
       storage: memoryStorage(),
       limits: { fileSize: 10 * 1024 * 1024, files: 1 },
       fileFilter: (_request, file, callback) => {
-        const allowed = new Set([
-          "application/pdf",
-          "application/msword",
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-          "text/plain",
-          "text/csv",
-        ]);
-        callback(null, allowed.has(file.mimetype));
+        const allowedByMime = ALLOWED_MIME_TYPES.has(file.mimetype);
+        const allowedGenericMime =
+          GENERIC_MIME_TYPES.has(file.mimetype) &&
+          hasAllowedExtension(file.originalname);
+        callback(null, allowedByMime || allowedGenericMime);
       },
     }),
   )

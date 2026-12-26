@@ -228,7 +228,10 @@ export function validateFileForSlot(
     file.name.toLowerCase().endsWith(extension),
   );
   const hasAllowedMime =
-    !file.type || slot.acceptedMimeTypes.includes(file.type);
+    !file.type ||
+    file.type === "application/octet-stream" ||
+    file.type === "binary/octet-stream" ||
+    slot.acceptedMimeTypes.includes(file.type);
   if (!hasAllowedExtension || !hasAllowedMime) {
     return createError(
       "UNSUPPORTED_FORMAT",
@@ -410,8 +413,16 @@ async function uploadRemainingDocuments(
       uploadedIds.add(document.id);
       uploadedDocumentCount += 1;
     } catch (error) {
+      const status =
+        typeof error === "object" && error !== null && "status" in error
+          ? Number(error.status)
+          : undefined;
+      const message =
+        status === 400 || status === 413
+          ? getErrorMessage(error)
+          : "Le service de stockage n’a pas accepté cette pièce jointe. Vérifiez son format et sa taille, puis réessayez.";
       throw new SubmissionUploadError(
-        `Votre candidature a bien été créée (${candidate.reference}), mais une pièce jointe n’a pas pu être transmise. Vous pouvez réessayer sans recommencer le formulaire.`,
+        `Votre candidature a bien été créée (${candidate.reference}), mais une pièce jointe n’a pas pu être transmise : ${message} Vous pouvez réessayer sans recommencer le formulaire.`,
         candidate.reference,
         [...uploadedIds],
       );

@@ -501,7 +501,7 @@ export const DOCUMENT_SLOTS: DocumentSlotConfig[] = [
     baseRequired: false,
     description:
       "Tout document complémentaire utile à la compréhension de votre candidature.",
-    acceptedExtensions: [".pdf", ".doc", ".docx", ".jpg", ".png"],
+    acceptedExtensions: [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"],
     acceptedMimeTypes: [
       "application/pdf",
       "application/msword",
