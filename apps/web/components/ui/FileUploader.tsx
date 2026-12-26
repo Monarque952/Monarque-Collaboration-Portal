@@ -40,7 +40,7 @@ interface SlotRowProps {
   isRecommended: boolean;
   files: UploadedDocument[];
   externalError?: string;
-  onAddFiles: (category: DocumentCategory, fileList: FileList | null) => void;
+  onAddFiles: (category: DocumentCategory, files: File[]) => void;
   onDeleteFile: (id: string) => void;
 }
 
@@ -64,7 +64,7 @@ function DocumentSlotRow({
     e.preventDefault();
     setIsDragging(false);
     if (reachedLimit) return;
-    onAddFiles(slot.category, e.dataTransfer.files);
+    onAddFiles(slot.category, Array.from(e.dataTransfer.files));
   };
 
   return (
@@ -140,9 +140,11 @@ function DocumentSlotRow({
           accept={slot.acceptedExtensions.join(",")}
           multiple={slot.maxFiles > 1}
           disabled={reachedLimit}
+          onClick={(e) => e.stopPropagation()}
           onChange={(e) => {
-            onAddFiles(slot.category, e.target.files);
-            e.target.value = "";
+            const files = Array.from(e.currentTarget.files ?? []);
+            e.currentTarget.value = "";
+            if (files.length > 0) onAddFiles(slot.category, files);
           }}
         />
 
@@ -335,9 +337,9 @@ export function FileUploader({
 
   const handleAddFiles = async (
     category: DocumentCategory,
-    fileList: FileList | null,
+    selectedFiles: File[],
   ) => {
-    if (!fileList || fileList.length === 0) return;
+    if (selectedFiles.length === 0) return;
 
     const slot = DOCUMENT_SLOTS.find((s) => s.category === category);
     if (!slot) return;
@@ -349,15 +351,15 @@ export function FileUploader({
     ).length;
     const remainingCapacity = Math.max(0, slot.maxFiles - currentReadyCount);
 
-    const selectedFiles = Array.from(fileList).slice(0, remainingCapacity);
-    if (fileList.length > remainingCapacity) {
+    const filesToStage = selectedFiles.slice(0, remainingCapacity);
+    if (selectedFiles.length > remainingCapacity) {
       setLocalErrors((prev) => ({
         ...prev,
         [category]: `Limite atteinte : ${slot.maxFiles} fichier(s) maximum pour « ${slot.title} ».`,
       }));
     }
 
-    for (const file of selectedFiles) {
+    for (const file of filesToStage) {
       const tempId = `temp-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
       const pendingDoc: UploadedDocument = {
         id: tempId,
