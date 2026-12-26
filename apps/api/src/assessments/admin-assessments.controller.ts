@@ -1,9 +1,18 @@
-import { Body, Controller, Param, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { AdminGuard, RequestWithAdmin } from "../admin/admin.guard";
 import { AssessmentsService } from "./assessments.service";
 import { CreateTemplateDto } from "./dto/create-template.dto";
 import { CreateInvitationDto } from "./dto/create-invitation.dto";
 import { CreateObservationDto } from "./dto/create-observation.dto";
+import { UpdateInvitationStatusDto } from "./dto/update-invitation-status.dto";
 
 @Controller("admin/assessments")
 @UseGuards(AdminGuard)
@@ -33,5 +42,12 @@ export class AdminAssessmentsController {
       dto.notes,
       dto.score,
     );
+  }
+
+  @Patch("invitations/:invitationId/status") updateStatus(
+    @Param("invitationId") invitationId: string,
+    @Body() dto: UpdateInvitationStatusDto,
+  ) {
+    return this.assessments.updateInvitationStatus(invitationId, dto.status);
   }
 }

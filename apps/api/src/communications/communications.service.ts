@@ -37,6 +37,7 @@ export class CommunicationsService {
         attemptedAt: new Date(),
       },
     });
+    let deliveryStatus = "FAILED";
     try {
       await this.email.sendMessage({
         recipient: candidate.email,
@@ -47,6 +48,7 @@ export class CommunicationsService {
         where: { id: delivery.id },
         data: { status: "SENT", deliveredAt: new Date() },
       });
+      deliveryStatus = "SENT";
     } catch (error) {
       await this.prisma.communicationDelivery.update({
         where: { id: delivery.id },
@@ -62,8 +64,15 @@ export class CommunicationsService {
     await this.prisma.auditEvent.create({
       data: {
         candidateId: candidate.id,
-        eventType: "CANDIDATE_MESSAGE_SENT",
-        metadata: { messageId: message.id, deliveryId: delivery.id },
+        eventType:
+          deliveryStatus === "SENT"
+            ? "CANDIDATE_MESSAGE_SENT"
+            : "CANDIDATE_MESSAGE_DELIVERY_FAILED",
+        metadata: {
+          messageId: message.id,
+          deliveryId: delivery.id,
+          deliveryStatus,
+        },
       },
     });
     return message;

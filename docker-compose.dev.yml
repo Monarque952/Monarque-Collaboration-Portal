@@ -33,11 +33,18 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-partners@monarquegrp.com}
+      INTERNAL_NOTIFICATION_RECIPIENTS: ${INTERNAL_NOTIFICATION_RECIPIENTS:-ameno.aton4@hotmail.com,ruthmbobola@gmail.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
       GOOGLE_DRIVE_CANDIDATE_FILES_FOLDER_ID: ${GOOGLE_DRIVE_CANDIDATE_FILES_FOLDER_ID:-}
+    command:
+      [
+        "sh",
+        "-c",
+        "npm run prisma:migrate:deploy --workspace @monarque-collaboration/api && node apps/api/dist/main.js",
+      ]
     ports:
       - "3001:3001"
     depends_on:

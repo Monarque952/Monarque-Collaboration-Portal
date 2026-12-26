@@ -23,13 +23,18 @@ test("candidate can see only its assessment invitations", async () => {
 test("assessment submission stores an AI declaration and is scoped to the candidate", async () => {
   const writes = [];
   const prisma = {
-    assessmentInvitation: { findFirst: async () => ({ id: "inv-1" }) },
+    assessmentInvitation: {
+      findFirst: async () => ({ id: "inv-1", candidateId: "candidate-1" }),
+      update: async ({ data }) => data,
+    },
     assessmentSubmission: {
       create: async ({ data }) => {
         writes.push(data);
         return data;
       },
     },
+    auditEvent: { create: async ({ data }) => data },
+    $transaction: async (operations) => Promise.all(operations),
   };
   const service = new AssessmentsService(prisma);
   await service.submit("candidate-1", "MC-2026-ASSESS1", "inv-1", {

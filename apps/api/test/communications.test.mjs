@@ -64,3 +64,24 @@ test("candidate messages expose only published official messages", async () => {
     { id: "message-1", subject: "Suivi", body: "Bonjour" },
   ]);
 });
+
+test("official message remains visible when email delivery fails", async () => {
+  const prisma = createPrisma();
+  const email = {
+    sendMessage: async () => {
+      throw new Error("SMTP unavailable");
+    },
+  };
+  const service = new CommunicationsService(prisma, email);
+
+  const result = await service.sendOfficialMessage(
+    "MC-2026-COMMFAIL",
+    "Suivi",
+    "Bonjour candidate",
+    "reviewer",
+  );
+
+  assert.equal(result.subject, "Suivi");
+  const audit = prisma.records.find((record) => record[0] === "audit");
+  assert.equal(audit[1].eventType, "CANDIDATE_MESSAGE_DELIVERY_FAILED");
+});

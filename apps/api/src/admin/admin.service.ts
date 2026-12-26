@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { CandidateStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { GoogleDriveStorage } from "../storage/google-drive.storage";
 import { AdminListDto } from "./dto/admin-list.dto";
 import { AdminRole } from "./admin.guard";
 
@@ -16,7 +17,10 @@ const FINAL_STATUSES = new Set<CandidateStatus>([
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly drive: GoogleDriveStorage,
+  ) {}
 
   list(filters: AdminListDto) {
     return this.prisma.candidate.findMany({
@@ -27,7 +31,11 @@ export class AdminService {
           ? { applications: { some: { primaryDomain: filters.primaryDomain } } }
           : {}),
       },
-      include: { applications: true, files: true },
+      include: {
+        applications: true,
+        files: true,
+        assessmentInvitations: { select: { status: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -39,6 +47,18 @@ export class AdminService {
         applications: true,
         consents: true,
         files: true,
+        messages: {
+          include: { deliveries: { orderBy: { createdAt: "desc" } } },
+          orderBy: { createdAt: "desc" },
+        },
+        assessmentInvitations: {
+          include: {
+            template: { include: { exercises: true } },
+            submissions: { orderBy: { submittedAt: "desc" } },
+            observations: { orderBy: { createdAt: "desc" } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
         auditEvents: { orderBy: { occurredAt: "desc" } },
         notes: { orderBy: { createdAt: "desc" } },
         statusHistory: { orderBy: { createdAt: "desc" } },
@@ -46,6 +66,22 @@ export class AdminService {
     });
     if (!candidate) throw new NotFoundException("Candidature introuvable");
     return candidate;
+  }
+
+  async downloadFile(reference: string, fileId: string) {
+    const file = await this.prisma.candidateFile.findFirst({
+      where: {
+        id: fileId,
+        candidate: { reference },
+        status: "AVAILABLE",
+      },
+      select: { id: true, driveFileId: true, fileName: true, mimeType: true },
+    });
+    if (!file?.driveFileId) throw new NotFoundException("Fichier introuvable");
+    return {
+      ...file,
+      download: await this.drive.downloadCandidateFile(file.driveFileId),
+    };
   }
 
   async updateStatus(

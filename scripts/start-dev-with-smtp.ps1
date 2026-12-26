@@ -14,6 +14,7 @@ try {
   $env:SMTP_USER = "contact@monarquegrp.com"
   $env:SMTP_PASSWORD = $smtpPassword
   $env:SMTP_FROM = "partners@monarquegrp.com"
+  $env:INTERNAL_NOTIFICATION_RECIPIENTS = "ameno.aton4@hotmail.com,ruthmbobola@gmail.com"
   docker compose -f docker-compose.dev.yml up --build -d
   docker compose -f docker-compose.dev.yml ps
 } finally {

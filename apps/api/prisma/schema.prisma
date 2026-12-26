@@ -29,8 +29,12 @@ model Candidate {
   email                  String
   firstName              String
   lastName               String
+  displayName            String?
+  profileType            String                @default("PERSON")
+  currentRole            String?
   city                   String?
   phone                  String?
+  telegramHandle        String?
   preferredCommunication String?
   ageDeclared            Int?
   declaredLevel          String?
@@ -74,7 +78,17 @@ model Application {
   type             String
   primaryDomain    String
   secondaryDomains String[]
+  secondaryNeedIds String[]
+  targetNeedId     String?
+  expertiseFamily  String?
+  expertiseDetails String?
+  presentation     String?
+  expectations     String?
+  workLanguages    String?
+  availabilityDetails String?
   portfolioUrls    String[]
+  collaborationMode String?
+  proposalTitle     String?
   referralName     String?
   referralEmail    String?
   profileData      Json?
@@ -88,7 +102,11 @@ model Consent {
   candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   kind        String
   version     String
+  source      String    @default("PUBLIC_APPLICATION")
   acceptedAt  DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([candidateId, kind, revokedAt])
 }
 
 model CandidateFile {
@@ -138,6 +156,19 @@ model CandidateSession {
   createdAt   DateTime  @default(now())
 
   @@index([candidateId, expiresAt])
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  role       String
+  subject    String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt, revokedAt])
 }
 
 model CandidateNote {

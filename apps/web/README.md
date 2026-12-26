@@ -44,10 +44,39 @@ cookies HttpOnly sont gérés par le navigateur.
 La page racine propose une candidature sans compte en quatre étapes :
 
 1. identité et coordonnées ;
-2. domaine, niveau et mode de collaboration ;
+2. âge déclaré, canal préféré, domaine, niveau et mode de collaboration ;
 3. proposition, consentements et déclaration d'usage de l'IA ;
 4. CV et pièces complémentaires.
 
 Les étapes intermédiaires sauvegardent le brouillon via le cookie HttpOnly.
 L'envoi crée le dossier candidat, conserve la session candidate et transmet
-ensuite les pièces jointes à l'API.
+ensuite les pièces jointes à l'API. Si un téléversement échoue après la création
+du dossier, le parcours propose une reprise dans la même session sans créer un
+doublon de candidature.
+
+## Authentification privée
+
+`/espace-candidat` utilise la référence, l’adresse e-mail et un code à usage
+unique. La session et la référence du dossier sont conservées par cookies
+HttpOnly ; aucun token n'est stocké dans `localStorage` ou `sessionStorage`.
+
+`/interne/connexion` ouvre une session opérateur HttpOnly à partir d'un secret
+serveur correspondant au rôle réviseur ou décideur. La page interne consomme
+ensuite les routes admin réelles sans jamais recevoir le Bearer token.
+
+## Redirections et URLs canoniques
+
+- `http://partners.monarquegrp.com/*` est redirigé en `308` vers la même URL
+  en HTTPS ; le challenge ACME reste accessible sans redirection ;
+- `/interne` vérifie la session côté API avant de charger les données et
+  redirige une session absente ou expirée vers
+  `/interne/connexion?next=%2Finterne` ;
+- `/interne/connexion` redirige une session déjà valide vers la destination
+  `next` interne, ou vers `/interne` par défaut ;
+- après déconnexion, le retour vers la connexion est systématique, même si
+  l’appel de révocation est déjà arrivé à expiration ;
+- `/espace-candidat` ne redirige pas vers une page de compte : il affiche le
+  parcours de demande de code, conformément au choix « postuler sans compte ».
+
+Le paramètre `next` est limité aux chemins internes `/interne...` et ne peut
+pas rediriger vers un domaine externe.

@@ -12,6 +12,11 @@ export class OperationsController {
     return this.operations.listFailedUploads();
   }
 
+  @Get("failed-communications")
+  listFailedCommunications() {
+    return this.operations.listFailedCommunications();
+  }
+
   @Post("access-records/cleanup")
   cleanExpiredAccessRecords() {
     return this.operations.cleanExpiredAccessRecords();

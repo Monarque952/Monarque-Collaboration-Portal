@@ -7,8 +7,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { AdminGuard, RequestWithAdmin } from "./admin.guard";
 import { AdminService } from "./admin.service";
 import { AdminListDto } from "./dto/admin-list.dto";
@@ -27,6 +29,21 @@ export class AdminController {
   @Get(":reference")
   get(@Param("reference") reference: string) {
     return this.admin.get(reference);
+  }
+
+  @Get(":reference/files/:fileId/download")
+  async downloadFile(
+    @Param("reference") reference: string,
+    @Param("fileId") fileId: string,
+    @Res() response: Response,
+  ) {
+    const file = await this.admin.downloadFile(reference, fileId);
+    response.setHeader("Content-Type", file.download.mimeType);
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${file.download.fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
+    );
+    file.download.stream.pipe(response);
   }
 
   @Patch(":reference/status")

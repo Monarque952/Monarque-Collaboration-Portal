@@ -61,6 +61,20 @@ export class AssessmentsService {
     });
   }
 
+  async updateInvitationStatus(invitationId: string, status: string) {
+    const invitation = await this.prisma.assessmentInvitation.findUnique({
+      where: { id: invitationId },
+      select: { id: true },
+    });
+    if (!invitation)
+      throw new NotFoundException("Invitation d'évaluation introuvable");
+    return this.prisma.assessmentInvitation.update({
+      where: { id: invitationId },
+      data: { status },
+      select: { id: true, status: true },
+    });
+  }
+
   async listForCandidate(candidateId: string, reference: string) {
     const candidate = await this.prisma.candidate.findUnique({
       where: { id: candidateId, reference },
@@ -102,16 +116,33 @@ export class AssessmentsService {
         status: { in: ["PENDING", "STARTED"] },
         expiresAt: { gt: new Date() },
       },
-      select: { id: true },
+      select: { id: true, candidateId: true },
     });
     if (!invitation)
       throw new NotFoundException("Invitation d'évaluation introuvable");
-    return this.prisma.assessmentSubmission.create({
+    const submission = this.prisma.assessmentSubmission.create({
       data: {
         invitationId: invitation.id,
         content: dto.content?.trim(),
         aiDeclaration: dto.aiDeclaration as Prisma.InputJsonValue,
       },
     });
+    const invitationUpdate = this.prisma.assessmentInvitation.update({
+      where: { id: invitation.id },
+      data: { status: "SUBMITTED" },
+    });
+    const audit = this.prisma.auditEvent.create({
+      data: {
+        candidateId: invitation.candidateId,
+        eventType: "ASSESSMENT_SUBMITTED",
+        metadata: { invitationId: invitation.id },
+      },
+    });
+    const [result] = await this.prisma.$transaction([
+      submission,
+      invitationUpdate,
+      audit,
+    ]);
+    return result;
   }
 }

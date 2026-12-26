@@ -19,7 +19,8 @@ Google Drive vérifiés dans l'environnement Docker local.
 - Schéma PostgreSQL/Prisma et migrations versionnées.
 - Création d'une candidature spontanée.
 - Référence candidate et statut public.
-- Consentement `PROCESSING` obligatoire.
+- Registre serveur des six acceptations obligatoires, avec versions contrôlées,
+  source de collecte et révocation séparée du recontact.
 - Accès candidat par code e-mail, token hashé, expiration et révocation.
 - Lecture et modification restreintes du dossier candidat.
 - Demande de suppression journalisée.
@@ -28,6 +29,8 @@ Google Drive vérifiés dans l'environnement Docker local.
 - Headers de sécurité de base et rate limit mémoire.
 - CI de typecheck, lint, tests et build.
 - Administration protégée, notes privées, historique des statuts et audit.
+- Session opérateur navigateur HttpOnly, révocation et expiration, avec page de
+  connexion interne ; les secrets d’environnement restent hors du frontend.
 - Communications officielles avec journal `PENDING`/`SENT`/`FAILED`.
 - Modèles, exercices, invitations, soumissions déclarées IA et observations
   privées d'évaluation.
@@ -41,9 +44,9 @@ Google Drive vérifiés dans l'environnement Docker local.
 - Les contrôles d'upload vérifient le MIME déclaré mais pas le contenu réel.
 - Les tests automatisés CI restent majoritairement des tests de services avec
   mocks ; le parcours HTTP réel exécuté localement doit être ajouté à la CI.
-- L'authentification interne utilise encore des tokens d'environnement de
-  lancement ; Google/OIDC et une gestion multi-utilisateur sont hors V1 de
-  lancement.
+- L'authentification interne utilise les tokens d'environnement de lancement
+  comme secrets d'entrée ; une gestion multi-utilisateur Google/OIDC reste hors
+  V1 de lancement.
 - La réconciliation Drive et la purge de rétention sont préparées par des
   inventaires, mais une procédure opérée et testée de reprise/restauration doit
   encore être livrée.
@@ -76,7 +79,7 @@ Le backend sera déclaré prêt pour le frontend métier uniquement lorsque :
 - Typecheck API : réussi.
 - Build API : réussi.
 - Lint API : réussi.
-- Tests API actuels : 25 réussis.
+- Tests API actuels : 30 réussis.
 - Validation Prisma avec `DATABASE_URL` fourni : réussie.
 - Validation globale du dépôt : réussie (`format`, `typecheck`, `lint`, tests,
   build).
@@ -103,11 +106,17 @@ pour les intégrations concernées, par un parcours Docker réel :
 - types de candidature, doublons actifs et confirmation non salariée ;
 - accusé de réception e-mail ;
 - audit des demandes de code ;
-- espace interne de lancement avec tokens d'environnement, notes, statuts et
-  historique ;
+- espace interne de lancement avec session HttpOnly dérivée des tokens
+  d'environnement, notes, statuts et historique ;
 - communications officielles, livraison e-mail et messages candidat publiés.
 
+Depuis cet audit, le frontend public consomme l'API réelle, le brouillon exclut
+les fichiers, le parcours candidat couvre les messages et évaluations, et une
+sonde `/api/health/ready` vérifie PostgreSQL, Drive, SMTP et le secret d'accès.
+L'espace interne dispose désormais d'une page de connexion et d'une session
+HttpOnly ; aucun token admin n'est exposé au navigateur.
+
 Cela ne constitue pas encore une validation de production. Les prochaines
-conditions de sortie sont la préproduction avec vraie URL/HTTPS, la
-restauration d'une sauvegarde sur environnement isolé, l'ajout du smoke test
-HTTP à la CI et la revue finale des secrets, logs et permissions.
+conditions de sortie sont la validation du Compose production avec ses vrais
+secrets, la restauration d'une sauvegarde sur environnement isolé, l'ajout du
+smoke test HTTP à la CI et la revue finale des secrets, logs et permissions.

@@ -15,6 +15,26 @@ export interface ApplicationReceivedEmail {
   receivedAt: Date;
 }
 
+export interface ApplicationNotificationEmail {
+  candidateReference: string;
+  receivedAt: Date;
+  applicantName: string;
+  applicantEmail: string;
+  profileType: string;
+  applicationType: string;
+  orientation: string;
+  expertiseDetails?: string;
+  secondaryOrientations?: string[];
+  city?: string;
+  currentRole?: string;
+  declaredLevel?: string;
+  availability?: string;
+  collaborationMode?: string;
+  collaborationType?: string;
+  summary: string;
+  portalUrl?: string;
+}
+
 export interface MessageEmail {
   recipient: string;
   subject: string;
@@ -73,6 +93,72 @@ export class EmailSender {
     });
   }
 
+  async sendApplicationNotification(
+    message: ApplicationNotificationEmail,
+  ): Promise<void> {
+    const transporter = this.getTransporter();
+    const from = this.config.get<string>("SMTP_FROM");
+    if (!from) {
+      throw new ServiceUnavailableException("SMTP_FROM is not configured");
+    }
+
+    const recipients = this.getInternalNotificationRecipients();
+    if (recipients.length === 0) {
+      throw new ServiceUnavailableException(
+        "INTERNAL_NOTIFICATION_RECIPIENTS is not configured",
+      );
+    }
+
+    const lines = [
+      "Une nouvelle candidature a été reçue sur le portail MonarQue Group.",
+      "",
+      `Référence : ${message.candidateReference}`,
+      `Date de réception : ${message.receivedAt.toISOString()}`,
+      `Candidat : ${message.applicantName}`,
+      `E-mail : ${message.applicantEmail}`,
+      `Type de profil : ${message.profileType}`,
+      `Type de démarche : ${message.applicationType}`,
+      `Orientation principale : ${message.orientation}`,
+      ...(message.secondaryOrientations?.length
+        ? [
+            `Orientations secondaires : ${message.secondaryOrientations.join(", ")}`,
+          ]
+        : []),
+      ...(message.expertiseDetails
+        ? [`Précisions sur l’expertise : ${message.expertiseDetails}`]
+        : []),
+      ...(message.city ? [`Ville : ${message.city}`] : []),
+      ...(message.currentRole ? [`Rôle actuel : ${message.currentRole}`] : []),
+      ...(message.declaredLevel
+        ? [`Niveau déclaré : ${message.declaredLevel}`]
+        : []),
+      ...(message.availability
+        ? [`Disponibilité : ${message.availability}`]
+        : []),
+      ...(message.collaborationMode
+        ? [`Mode de collaboration : ${message.collaborationMode}`]
+        : []),
+      ...(message.collaborationType
+        ? [`Type de collaboration : ${message.collaborationType}`]
+        : []),
+      "",
+      "Présentation :",
+      message.summary,
+      "",
+      ...(message.portalUrl
+        ? [`Accéder à l’espace interne : ${message.portalUrl}`]
+        : []),
+      "Les pièces jointes, consentements, coordonnées secondaires et notes internes ne sont pas inclus dans cette notification.",
+    ];
+
+    await transporter.sendMail({
+      from,
+      to: recipients,
+      subject: `Nouvelle candidature ${message.candidateReference} — ${message.applicantName}`,
+      text: lines.join("\n"),
+    });
+  }
+
   async sendMessage(message: MessageEmail): Promise<void> {
     const transporter = this.getTransporter();
     const from = this.config.get<string>("SMTP_FROM");
@@ -84,6 +170,10 @@ export class EmailSender {
       subject: message.subject,
       text: message.body,
     });
+  }
+
+  async verify(): Promise<void> {
+    await this.getTransporter().verify();
   }
 
   private getTransporter(): Transporter {
@@ -107,5 +197,12 @@ export class EmailSender {
       auth: { user, pass: password },
     });
     return this.transporter;
+  }
+
+  private getInternalNotificationRecipients(): string[] {
+    return (this.config.get<string>("INTERNAL_NOTIFICATION_RECIPIENTS") ?? "")
+      .split(",")
+      .map((recipient) => recipient.trim().toLowerCase())
+      .filter(Boolean);
   }
 }

@@ -57,7 +57,8 @@ Le formulaire comporte un socle commun :
 - type de collaboration recherché ;
 - présentation personnelle ;
 - confirmation de compréhension du modèle non salarié ;
-- consentements requis.
+- consentements et confirmations requis, présentés séparément et tous
+  obligatoires à la soumission.
 
 Des sections complémentaires sont affichées selon le domaine :
 
@@ -159,7 +160,9 @@ Un refus est communiqué clairement et peut inviter le candidat à repostuler ap
 
 Les candidatures sont conservées 24 mois par défaut, sous réserve des règles légales applicables et d’une demande de suppression.
 
-Les consentements au traitement et au recontact sont séparés.
+Les consentements au traitement et au recontact sont séparés. Le recontact est
+accepté explicitement au dépôt et peut être retiré séparément depuis l’espace
+candidat.
 
 ## 10. Intégrations et stockage
 

@@ -14,6 +14,9 @@ export type CandidateStatus =
   | "ARCHIVED";
 
 export type ApplicationType = "TARGETED" | "SPONTANEOUS" | "RECOMMENDATION";
+export type ApplicantProfileType = "PERSON" | "COLLECTIVE" | "ORGANIZATION";
+export type CollaborationModeApi =
+  "KOLWEZI" | "LUBUMBASHI" | "HYBRID" | "REMOTE";
 
 export type CandidateFileCategory =
   | "PHOTO"
@@ -34,19 +37,34 @@ export interface ConsentInput {
 export interface CreateCandidateInput {
   firstName: string;
   lastName: string;
+  displayName?: string;
   email: string;
   nonSalaryAcknowledged: boolean;
+  profileType?: ApplicantProfileType;
+  currentRole?: string;
   applicationType?: ApplicationType;
+  targetNeedId?: string;
+  expertiseFamily?: string;
+  collaborationMode?: CollaborationModeApi;
+  proposalTitle?: string;
   phone?: string;
+  telegramHandle?: string;
   ageDeclared?: number;
   city?: string;
   preferredCommunication?: "EMAIL" | "TELEGRAM" | "PHONE";
-  primaryDomain: string;
+  /** @deprecated Compatibility alias for older API clients. */
+  primaryDomain?: string;
   secondaryDomains?: string[];
+  secondaryNeedIds?: string[];
   declaredLevel?: string;
   availability?: string;
+  availabilityDetails?: string;
   collaborationType?: string;
   summary: string;
+  presentation?: string;
+  expectations?: string;
+  workLanguages?: string;
+  expertiseDetails?: string;
   aiUseDeclaration?: string;
   referralName?: string;
   referralEmail?: string;
@@ -72,8 +90,12 @@ export interface CandidateProfile {
   reference: string;
   firstName: string;
   lastName: string;
+  displayName?: string | null;
+  profileType?: ApplicantProfileType;
+  currentRole?: string | null;
   email: string;
   phone: string | null;
+  telegramHandle?: string | null;
   city: string | null;
   preferredCommunication: string | null;
   declaredLevel: string | null;
@@ -84,6 +106,32 @@ export interface CandidateProfile {
   status: CandidateStatus;
   createdAt: string;
   updatedAt: string;
+  consents?: {
+    kind: string;
+    version: string;
+    acceptedAt: string;
+    revokedAt?: string | null;
+  }[];
+  organization?: string;
+  websiteOrLinkedIn?: string;
+  projectLinks?: string;
+  applications?: {
+    type: string;
+    primaryDomain: string;
+    secondaryDomains: string[];
+    secondaryNeedIds?: string[];
+    targetNeedId?: string | null;
+    expertiseFamily?: string | null;
+    expertiseDetails?: string | null;
+    presentation?: string | null;
+    expectations?: string | null;
+    workLanguages?: string | null;
+    availabilityDetails?: string | null;
+    portfolioUrls: string[];
+    collaborationMode?: CollaborationModeApi | null;
+    proposalTitle?: string | null;
+    profileData?: unknown;
+  }[];
 }
 
 export interface CandidateFile {
@@ -101,7 +149,6 @@ export interface CandidateDraft {
 }
 
 export interface AccessCodeVerification {
-  accessToken: string;
   expiresAt: string;
 }
 
@@ -110,6 +157,22 @@ export interface OfficialMessage {
   subject: string;
   body: string;
   createdAt: string;
+}
+
+export interface AssessmentInvitation {
+  id: string;
+  status: string;
+  expiresAt: string;
+  template: {
+    name: string;
+    instructions: string;
+    exercises: {
+      id: string;
+      title: string;
+      instructions: string;
+      mode: string;
+    }[];
+  };
 }
 
 export interface ApiHealth {

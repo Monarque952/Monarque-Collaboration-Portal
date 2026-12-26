@@ -38,6 +38,15 @@ export class CreateCandidateDto {
   @MaxLength(80)
   lastName!: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  displayName?: string;
+
+  @IsOptional()
+  @IsIn(["PERSON", "COLLECTIVE", "ORGANIZATION"])
+  profileType?: string;
+
   @IsEmail()
   @MaxLength(254)
   email!: string;
@@ -46,8 +55,12 @@ export class CreateCandidateDto {
   nonSalaryAcknowledged!: boolean;
 
   @IsOptional()
-  @IsIn(["TARGETED", "SPONTANEOUS", "RECOMMENDATION"])
+  @IsIn(["TARGETED", "SPONTANEOUS"])
   applicationType?: string;
+
+  @IsOptional()
+  @IsIn(["KOLWEZI", "LUBUMBASHI", "HYBRID", "REMOTE"])
+  collaborationMode?: string;
 
   @IsOptional()
   @IsString()
@@ -55,10 +68,20 @@ export class CreateCandidateDto {
   phone?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  telegramHandle?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(16)
   @Max(120)
   ageDeclared?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  currentRole?: string;
 
   @IsOptional()
   @IsString()
@@ -69,16 +92,38 @@ export class CreateCandidateDto {
   @IsIn(["EMAIL", "TELEGRAM", "PHONE"])
   preferredCommunication?: string;
 
+  /** @deprecated Use targetNeedId or expertiseFamily. Kept for old clients. */
+  @IsOptional()
   @IsString()
-  @MinLength(2)
   @MaxLength(80)
-  primaryDomain!: string;
+  primaryDomain?: string;
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   @MaxLength(80, { each: true })
   secondaryDomains?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(80, { each: true })
+  secondaryNeedIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  targetNeedId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  expertiseFamily?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  expertiseDetails?: string;
 
   @IsOptional()
   @IsString()
@@ -92,6 +137,11 @@ export class CreateCandidateDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
+  availabilityDetails?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(80)
   collaborationType?: string;
 
@@ -99,6 +149,21 @@ export class CreateCandidateDto {
   @MinLength(40)
   @MaxLength(4000)
   summary!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  presentation?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  expectations?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  workLanguages?: string;
 
   @IsOptional()
   @IsString()
@@ -119,6 +184,11 @@ export class CreateCandidateDto {
   @IsString()
   @MaxLength(10000)
   profileData?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  proposalTitle?: string;
 
   @IsOptional()
   @IsArray()

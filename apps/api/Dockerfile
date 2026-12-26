@@ -2,7 +2,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 COPY apps/api apps/api
 RUN npm run prisma:generate --workspace @monarque-collaboration/api
 RUN npm run build --workspace @monarque-collaboration/api

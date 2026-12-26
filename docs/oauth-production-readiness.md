@@ -6,7 +6,10 @@
 - Application : `MonarQue Collaboration Portal`
 - Type : application externe
 - Scope Drive utilisé : `https://www.googleapis.com/auth/drive.file`
-- Statut Google actuel : testing
+- Scope déclaré dans Google Auth Platform : oui, non sensible
+- Statut Google actuel : production
+- Domaine autorisé : `monarquegrp.com`
+- Pages publiques de branding : configurées
 - Projet GitHub : `Monarque952/Monarque-Collaboration-Portal`
 
 ## Décision de périmètre
@@ -17,20 +20,27 @@ Le scope `drive.file` est donc le périmètre minimal correspondant au workflow 
 création de fichiers par l’application dans son dossier applicatif, puis
 conservation de leur identifiant côté serveur.
 
-## Éléments à préparer avant la publication
+## Éléments contrôlés pour la publication
 
-- [ ] URL de production HTTPS définitive
-- [ ] domaine vérifié dans Google Search Console
-- [ ] page publique de politique de confidentialité
-- [ ] page publique de conditions d’utilisation, si applicable
-- [ ] adresse de support surveillée
-- [ ] nom, logo et description de marque validés
-- [ ] compte de démonstration ou procédure de test pour l’équipe Google
-- [ ] vidéo courte montrant la connexion, le consentement et l’upload d’un fichier
-- [ ] séparation des projets développement, staging et production
-- [ ] secrets de production stockés dans un gestionnaire de secrets
-- [ ] test de révocation et renouvellement du refresh token
-- [ ] sauvegarde et restauration de la base de données
+- [x] URL de production HTTPS définitive
+- [x] pages publiques de confidentialité et de conditions accessibles
+- [x] adresse de support technique configurée dans Google Auth Platform
+- [x] branding public enregistré
+- [x] scope minimal `drive.file` déclaré
+- [x] application OAuth publiée en production
+- [x] secrets de production stockés hors dépôt
+- [x] test réel du refresh token, de l’upload, du téléchargement et de la
+      suppression Drive
+
+La vérification Google Search Console du domaine reste une bonne pratique de
+propriété pour les futures demandes de validation, mais elle n’est pas requise
+pour le fonctionnement actuel : le portail ne demande pas aux candidats de
+s’authentifier auprès de Google et utilise Drive côté serveur avec le compte
+technique autorisé.
+
+Le logo n’est pas importé dans le branding OAuth afin de ne pas déclencher une
+procédure de validation de marque inutile pour ce flux serveur. Il ne s’agit pas
+du logo affiché sur le portail MonarQue Collaboration, qui reste bien configuré.
 
 ## Justification de scope à soumettre
 
@@ -53,5 +63,5 @@ Quand les éléments ci-dessus sont réels et accessibles :
 5. fournir les URLs publiques, la justification du scope et la vidéo ;
 6. soumettre puis traiter les éventuelles demandes complémentaires.
 
-La soumission ne doit pas être faite avec des URLs d’exemple ou des textes
-juridiques provisoires.
+La configuration publiée utilise désormais les URLs publiques définitives et
+les textes juridiques publiés du portail.

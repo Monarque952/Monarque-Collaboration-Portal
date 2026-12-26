@@ -19,6 +19,23 @@ export class OperationsService {
     });
   }
 
+  listFailedCommunications() {
+    return this.prisma.communicationDelivery.findMany({
+      where: { status: "FAILED" },
+      include: {
+        message: {
+          select: {
+            subject: true,
+            candidate: {
+              select: { reference: true, firstName: true, lastName: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+
   async cleanExpiredAccessRecords(now = new Date()) {
     const [codes, sessions] = await Promise.all([
       this.prisma.candidateAccessCode.deleteMany({

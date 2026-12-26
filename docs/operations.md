@@ -16,6 +16,11 @@ mot de passe :
 Le script utilise `contact@monarquegrp.com` pour l'authentification SMTP et
 `partners@monarquegrp.com` comme alias expéditeur documenté de la plateforme.
 Le mot de passe est demandé masqué et transmis uniquement au processus Docker.
+Les nouvelles candidatures déclenchent aussi une notification opérationnelle
+vers `ameno.aton4@hotmail.com` et `ruthmbobola@gmail.com`. La notification ne
+contient ni pièce jointe ni consentement ; elle fournit la référence, l'identité
+de contact, l'orientation et les éléments utiles au triage, avec un lien vers
+l'espace interne.
 
 L'API est ensuite disponible sur `http://localhost:3001/api/health`.
 La base PostgreSQL écoute sur le port `5432`.

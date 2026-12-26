@@ -13,8 +13,10 @@ import { CandidateAccessService } from "./candidate-access.service";
 import { RequestAccessCodeDto } from "./dto/request-access-code.dto";
 import { VerifyAccessCodeDto } from "./dto/verify-access-code.dto";
 import {
+  clearCandidateReferenceCookie,
   clearCandidateSessionCookie,
   readCandidateSessionToken,
+  setCandidateReferenceCookie,
   setCandidateSessionCookie,
 } from "./candidate-session-cookie";
 
@@ -45,7 +47,13 @@ export class AccessController {
       result.accessToken,
       process.env.NODE_ENV === "production",
     );
-    return result;
+    setCandidateReferenceCookie(
+      response,
+      dto.reference.trim().toUpperCase(),
+      process.env.NODE_ENV === "production",
+    );
+    const { accessToken: _accessToken, ...sessionInfo } = result;
+    return sessionInfo;
   }
 
   @Post("access/revoke")
@@ -60,6 +68,10 @@ export class AccessController {
     if (!token) throw new UnauthorizedException("Session requise");
     const result = this.access.revoke(token);
     clearCandidateSessionCookie(
+      response,
+      process.env.NODE_ENV === "production",
+    );
+    clearCandidateReferenceCookie(
       response,
       process.env.NODE_ENV === "production",
     );

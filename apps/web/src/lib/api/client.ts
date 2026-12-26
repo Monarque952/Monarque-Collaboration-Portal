@@ -1,5 +1,6 @@
 import type {
   AccessCodeVerification,
+  AssessmentInvitation,
   ApiHealth,
   CandidateCreated,
   CandidateDraft,
@@ -38,10 +39,17 @@ export const collaborationApi = {
       body: JSON.stringify({ reference, email, code }),
     }),
 
+  revokeAccess: () =>
+    apiFetch<{ revoked: true }>("candidates/access/revoke", {
+      method: "POST",
+    }),
+
   getMyProfile: (reference: string) =>
     apiFetch<CandidateProfile>(
       `candidates/${encodeURIComponent(reference)}/me`,
     ),
+
+  getMyProfileFromSession: () => apiFetch<CandidateProfile>("candidates/me"),
 
   updateMyProfile: (reference: string, input: Partial<CandidateProfile>) =>
     apiFetch<{ reference: string; updatedAt: string }>(
@@ -52,6 +60,15 @@ export const collaborationApi = {
   requestDeletion: (reference: string) =>
     apiFetch<{ requested: true }>(
       `candidates/${encodeURIComponent(reference)}/me`,
+      { method: "DELETE" },
+    ),
+
+  revokeConsent: (reference: string, kind: string) =>
+    apiFetch<{ revoked: true; kind: string; revokedAt: string }>(
+      "candidates/" +
+        encodeURIComponent(reference) +
+        "/me/consents/" +
+        encodeURIComponent(kind),
       { method: "DELETE" },
     ),
 
@@ -99,5 +116,20 @@ export const collaborationApi = {
   listMessages: (reference: string) =>
     apiFetch<OfficialMessage[]>(
       `candidates/${encodeURIComponent(reference)}/messages`,
+    ),
+
+  listAssessments: (reference: string) =>
+    apiFetch<AssessmentInvitation[]>(
+      `candidates/${encodeURIComponent(reference)}/assessments`,
+    ),
+
+  submitAssessment: (
+    reference: string,
+    invitationId: string,
+    input: { content?: string; aiDeclaration?: Record<string, unknown> },
+  ) =>
+    apiFetch<{ id: string }>(
+      `candidates/${encodeURIComponent(reference)}/assessments/${encodeURIComponent(invitationId)}/submissions`,
+      { method: "POST", body: JSON.stringify(input) },
     ),
 };

@@ -10,12 +10,16 @@ import {
   UseGuards,
   Res,
 } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { CandidateSessionGuard } from "../access/candidate-session.guard";
 import { CandidatesService } from "./candidates.service";
 import { CreateCandidateDto } from "./dto/create-candidate.dto";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
-import { setCandidateSessionCookie } from "../access/candidate-session-cookie";
+import {
+  readCandidateReference,
+  setCandidateReferenceCookie,
+  setCandidateSessionCookie,
+} from "../access/candidate-session-cookie";
 
 type RequestWithCandidate = { candidateId?: string };
 
@@ -35,6 +39,11 @@ export class CandidatesController {
         result.initialAccessToken,
         process.env.NODE_ENV === "production",
       );
+      setCandidateReferenceCookie(
+        response,
+        result.reference,
+        process.env.NODE_ENV === "production",
+      );
     }
     const {
       initialAccessToken: _token,
@@ -47,6 +56,18 @@ export class CandidatesController {
   @Get(":reference/status")
   getStatus(@Param("reference") reference: string) {
     return this.candidates.getPublicStatus(reference);
+  }
+
+  @Get("me")
+  @UseGuards(CandidateSessionGuard)
+  getMineFromSession(
+    @Req() request: RequestWithCandidate,
+    @Req() rawRequest: Request,
+  ) {
+    const reference = readCandidateReference(rawRequest);
+    return reference
+      ? this.candidates.getMine(request.candidateId!, reference)
+      : this.candidates.getMineById(request.candidateId!);
   }
 
   @Get(":reference/me")
@@ -75,5 +96,15 @@ export class CandidatesController {
     @Req() request: RequestWithCandidate,
   ) {
     return this.candidates.requestDeletion(request.candidateId!, reference);
+  }
+
+  @Delete(":reference/me/consents/:kind")
+  @UseGuards(CandidateSessionGuard)
+  revokeConsent(
+    @Param("reference") reference: string,
+    @Param("kind") kind: string,
+    @Req() request: RequestWithCandidate,
+  ) {
+    return this.candidates.revokeConsent(request.candidateId!, reference, kind);
   }
 }
