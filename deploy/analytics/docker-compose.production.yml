@@ -1,0 +1,31 @@
+name: monarque-collaboration-analytics
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file:
+      - ./env.analytics
+    volumes:
+      - portal-analytics-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  umami:
+    image: docker.umami.is/umami-software/umami:latest
+    env_file:
+      - ./env.analytics
+    ports:
+      - "127.0.0.1:3710:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  portal-analytics-postgres:
+    name: deploy_portal-analytics-postgres
+    external: true

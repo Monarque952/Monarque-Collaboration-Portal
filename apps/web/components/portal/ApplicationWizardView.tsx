@@ -52,6 +52,7 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { cn } from "@/lib/utils";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 
 export interface ApplicationWizardViewProps {
   draft: ApplicationDraft;
@@ -212,6 +213,18 @@ export function ApplicationWizardView({
 
     return () => window.clearTimeout(timeout);
   }, [draftSnapshot]);
+
+  useEffect(() => {
+    trackAnalyticsEvent("application_step_view", {
+      step: currentStep,
+      application_kind: draft.collaboration.applicationKind,
+      profile_type: draft.identity.profileType,
+    });
+  }, [
+    currentStep,
+    draft.collaboration.applicationKind,
+    draft.identity.profileType,
+  ]);
 
   const clearFieldError = (key: string) => {
     setErrors((prev) => {
@@ -401,6 +414,11 @@ export function ApplicationWizardView({
       Object.keys(nextDocErrors).length > 0;
 
     if (hasErrors) {
+      trackAnalyticsEvent("application_validation_error", {
+        step,
+        error_count: Object.keys(nextErrors).length,
+        document_error_count: Object.keys(nextDocErrors).length,
+      });
       setGlobalError(
         step === 4
           ? "Ajoutez les pièces requises signalées ci-dessous avant d’envoyer votre dossier."
@@ -427,6 +445,11 @@ export function ApplicationWizardView({
     if (!validateStep(currentStep)) return;
     if (currentStep < 4) {
       const nextStep = (currentStep + 1) as ApplicationStep;
+      trackAnalyticsEvent("application_step_continue", {
+        step: currentStep,
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+      });
       setMaxReachedStep((prev) => (nextStep > prev ? nextStep : prev));
       onDraftChange({ ...draft, currentStep: nextStep });
       scrollTopSmooth();
@@ -497,8 +520,16 @@ export function ApplicationWizardView({
     if (!validateStep(4)) return;
     setGlobalError("");
     setIsSubmitting(true);
+    trackAnalyticsEvent("application_submit_attempted", {
+      application_kind: draft.collaboration.applicationKind,
+      profile_type: draft.identity.profileType,
+    });
     try {
       const result = await submitApplication(draft);
+      trackAnalyticsEvent("application_submit_succeeded", {
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+      });
       onSubmitted(result);
       scrollTopSmooth();
     } catch (err) {
@@ -506,6 +537,14 @@ export function ApplicationWizardView({
         setPendingUploadReference(err.reference);
       }
       const apiErr = err as ApiError;
+      trackAnalyticsEvent("application_submit_failed", {
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+        reason:
+          err instanceof SubmissionUploadError
+            ? "upload_failed"
+            : "request_failed",
+      });
       setGlobalError(
         apiErr?.message ??
           "Une erreur est survenue lors de l’envoi de votre candidature.",
@@ -519,11 +558,21 @@ export function ApplicationWizardView({
     if (!pendingUploadReference) return;
     setGlobalError("");
     setIsSubmitting(true);
+    trackAnalyticsEvent("application_submit_attempted", {
+      application_kind: draft.collaboration.applicationKind,
+      profile_type: draft.identity.profileType,
+      retry: true,
+    });
     try {
       const result = await retryApplicationUploads(
         pendingUploadReference,
         draft,
       );
+      trackAnalyticsEvent("application_submit_succeeded", {
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+        retry: true,
+      });
       onSubmitted(result);
       scrollTopSmooth();
     } catch (err) {
@@ -531,6 +580,12 @@ export function ApplicationWizardView({
       if (err instanceof SubmissionUploadError) {
         setPendingUploadReference(err.reference);
       }
+      trackAnalyticsEvent("application_submit_failed", {
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+        reason: "upload_failed",
+        retry: true,
+      });
       setGlobalError(
         apiErr?.message ??
           "Une pièce jointe n’a pas pu être transmise. Vous pouvez réessayer.",
