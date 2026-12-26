@@ -198,6 +198,10 @@ export function ApplicationWizardView({
           };
           latestDraftRef.current = merged;
           onDraftChange(merged);
+          trackAnalyticsEvent("application_draft_saved", {
+            step: merged.currentStep,
+            save_mode: "automatic",
+          });
           setSaveNotice(
             `Brouillon sauvegardé automatiquement (${saved.lastSavedAt}).`,
           );
@@ -474,6 +478,10 @@ export function ApplicationWizardView({
     try {
       const saved = await saveDraft(draft);
       onDraftChange(saved);
+      trackAnalyticsEvent("application_draft_saved", {
+        step: saved.currentStep,
+        save_mode: "manual",
+      });
       setSaveNotice(
         IS_MOCK_MODE
           ? `Brouillon sauvegardé dans la session d’aperçu (${saved.lastSavedAt}). En production, la sauvegarde s’effectue par cookie sécurisé.`

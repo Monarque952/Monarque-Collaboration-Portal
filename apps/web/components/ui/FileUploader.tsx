@@ -432,8 +432,16 @@ export function FileUploader({
   };
 
   const handleDeleteFile = async (id: string) => {
+    const documentToRemove = documents.find((document) => document.id === id);
     await removeDocument(id);
     onChange((prev) => prev.filter((d) => d.id !== id));
+    if (documentToRemove) {
+      trackAnalyticsEvent("application_file_removed", {
+        slot_category: documentToRemove.category,
+        mime_category: mimeCategory(documentToRemove.mimeType),
+        size_bucket: fileSizeBucket(documentToRemove.sizeBytes),
+      });
+    }
   };
 
   return (

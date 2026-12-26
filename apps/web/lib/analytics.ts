@@ -12,6 +12,7 @@ export type AnalyticsEventName =
   | "application_file_upload_started"
   | "application_file_upload_succeeded"
   | "application_file_upload_failed"
+  | "application_file_removed"
   | "application_submit_attempted"
   | "application_submit_succeeded"
   | "application_submit_failed"
@@ -28,12 +29,33 @@ declare global {
   interface Window {
     umami?: {
       track: (
-        eventName: string,
+        eventName?: string,
         properties?: Record<string, string | number | boolean>,
       ) => void;
     };
+    umamiConfig?: {
+      websiteId?: string;
+      hostUrl?: string;
+      autoTrack?: boolean;
+      autoPageview?: boolean;
+      domains?: string[];
+      doNotTrack?: boolean;
+      excludeSearch?: boolean;
+      excludeHash?: boolean;
+      performance?: boolean;
+    };
   }
 }
+
+type PendingAnalyticsAction =
+  | {
+      kind: "event";
+      name: AnalyticsEventName;
+      properties?: AnalyticsProperties;
+    }
+  | { kind: "pageview" };
+
+const pendingActions: PendingAnalyticsAction[] = [];
 
 export function isAnalyticsConfigured(): boolean {
   return Boolean(
@@ -71,6 +93,45 @@ export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>) {
   );
 }
 
+function flushPendingActions(): void {
+  if (typeof window === "undefined") return;
+
+  if (getAnalyticsConsent() !== "granted") {
+    pendingActions.length = 0;
+    return;
+  }
+
+  if (!window.umami) return;
+
+  const actions = pendingActions.splice(0, pendingActions.length);
+  for (const action of actions) {
+    if (action.kind === "pageview") {
+      window.umami.track();
+    } else {
+      window.umami.track(action.name, action.properties);
+    }
+  }
+}
+
+export function markAnalyticsReady(): void {
+  if (typeof window === "undefined") return;
+  flushPendingActions();
+  window.dispatchEvent(new Event("mc:analytics-ready"));
+}
+
+export function trackAnalyticsPageview(): void {
+  if (typeof window === "undefined" || getAnalyticsConsent() !== "granted") {
+    return;
+  }
+
+  if (window.umami) {
+    window.umami.track();
+    return;
+  }
+
+  if (pendingActions.length < 50) pendingActions.push({ kind: "pageview" });
+}
+
 export function trackAnalyticsEvent(
   eventName: AnalyticsEventName,
   properties?: AnalyticsProperties,
@@ -79,5 +140,12 @@ export function trackAnalyticsEvent(
     return;
   }
 
-  window.umami?.track(eventName, properties);
+  if (window.umami) {
+    window.umami.track(eventName, properties);
+    return;
+  }
+
+  if (pendingActions.length < 50) {
+    pendingActions.push({ kind: "event", name: eventName, properties });
+  }
 }

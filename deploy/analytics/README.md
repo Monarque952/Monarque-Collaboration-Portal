@@ -28,5 +28,11 @@ Depuis `/opt/monarque-collaboration-analytics` :
 7. Reconstruire le frontend du portail : l’identifiant public est intégré au
    bundle Next.js au moment du build.
 
+Le sous-domaine de collecte utilise `mc.js` au lieu du chemin Umami par défaut,
+afin de réduire les blocages automatiques des extensions. Le fichier Nginx
+`analytics.monarquegrp.com.bootstrap.conf` sert uniquement pendant l’émission
+du certificat initial ; il doit être remplacé par la configuration HTTPS après
+la validation DNS/ACME.
+
 Le mot de passe et les secrets ne doivent jamais être ajoutés au dépôt, aux
 logs ou aux captures d’écran.

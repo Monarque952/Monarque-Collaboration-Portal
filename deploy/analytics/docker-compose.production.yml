@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
 
   umami:
-    image: docker.umami.is/umami-software/umami:latest
+    image: docker.umami.is/umami-software/umami:3.5.1
     env_file:
       - ./env.analytics
     ports:
@@ -23,6 +23,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --spider -q http://127.0.0.1:3000/api/heartbeat || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
 
 volumes:

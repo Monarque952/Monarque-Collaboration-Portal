@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAnalyticsConsent, isAnalyticsConfigured } from "@/lib/analytics";
+import {
+  getAnalyticsConsent,
+  isAnalyticsConfigured,
+  markAnalyticsReady,
+  trackAnalyticsPageview,
+} from "@/lib/analytics";
 
 const WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
 const SCRIPT_URL = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL;
+const DOMAINS = (process.env.NEXT_PUBLIC_UMAMI_DOMAINS ?? "")
+  .split(",")
+  .map((domain) => domain.trim())
+  .filter(Boolean);
 
 export function AnalyticsLoader() {
   const [consent, setConsent] = useState(getAnalyticsConsent);
@@ -36,15 +45,42 @@ export function AnalyticsLoader() {
       return;
     }
 
+    let hostUrl: string;
+    try {
+      hostUrl = new URL(SCRIPT_URL).origin;
+    } catch {
+      return;
+    }
+
+    window.umamiConfig = {
+      websiteId: WEBSITE_ID,
+      hostUrl,
+      autoTrack: false,
+      autoPageview: false,
+      domains: DOMAINS,
+      doNotTrack: true,
+      excludeSearch: true,
+      excludeHash: true,
+      performance: true,
+    };
+
     const script = document.createElement("script");
     script.async = true;
     script.defer = true;
     script.src = SCRIPT_URL;
     script.dataset.websiteId = WEBSITE_ID;
-    script.dataset.autoTrack = "true";
+    script.dataset.autoTrack = "false";
+    script.dataset.autoPageview = "false";
+    script.dataset.domains = DOMAINS.join(",");
     script.dataset.doNotTrack = "true";
     script.dataset.excludeSearch = "true";
+    script.dataset.excludeHash = "true";
+    script.dataset.performance = "true";
     script.dataset.mcUmami = "true";
+    script.addEventListener("load", () => {
+      markAnalyticsReady();
+      trackAnalyticsPageview();
+    });
     document.head.appendChild(script);
   }, [consent]);
 
