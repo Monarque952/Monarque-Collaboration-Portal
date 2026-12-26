@@ -595,9 +595,9 @@ export function ApplicationWizardView({
               </h1>
               <p className="text-[15px] text-[#555F5A] leading-[1.65] max-w-md">
                 Ce parcours nous permet de comprendre votre profil et d’identifier les
-                 opportunités correspondant à vos compétences et à vos objectifs.
-                 Les conditions d’une éventuelle collaboration sont clarifiées
-                 avant toute proposition.
+                opportunités correspondant à vos compétences et à vos objectifs.
+                Les conditions d’une éventuelle collaboration sont clarifiées
+                avant toute proposition.
               </p>
             </div>
 
