@@ -39,9 +39,9 @@ function InformationPageIntro({ kind }: PortalInformationPageProps) {
           Sept étapes pour construire une collaboration claire.
         </h1>
         <p className="text-[16px] text-[#555F5A] leading-[1.68] max-w-2xl">
-          Votre candidature nous permet d’étudier votre parcours, vos preuves, vos
-          objectifs et la manière dont vous pourriez contribuer. Chaque étape
-          prépare une éventuelle collaboration dans un cadre clair.
+          Votre candidature nous permet d’étudier votre parcours, vos preuves,
+          vos objectifs et la manière dont vous pourriez contribuer. Chaque
+          étape prépare une éventuelle collaboration dans un cadre clair.
         </p>
       </>
     );
