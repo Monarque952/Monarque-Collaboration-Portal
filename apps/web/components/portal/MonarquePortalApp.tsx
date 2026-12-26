@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { createEmptyDraft, loadDraft } from "@/lib/api/monarque-portal-api";
@@ -68,12 +68,13 @@ export function MonarquePortalApp() {
   const [submissionResult, setSubmissionResult] =
     useState<SubmissionResult | null>(null);
   const [trackingReference, setTrackingReference] = useState("");
+  const draftInteractionRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
     loadDraft()
       .then((existing) => {
-        if (!mounted || !existing) return;
+        if (!mounted || !existing || draftInteractionRef.current) return;
         setDraft(existing);
         setHasActiveDraft(Boolean(existing.draftId));
       })
@@ -118,6 +119,7 @@ export function MonarquePortalApp() {
     domain?: ContributionDomainId;
     kind?: ApplicationKind;
   }) => {
+    draftInteractionRef.current = true;
     if (options?.domain || options?.kind) {
       setDraft((prev) => ({
         ...prev,
@@ -134,6 +136,7 @@ export function MonarquePortalApp() {
   };
 
   const handleDraftChange = (updated: ApplicationDraft) => {
+    draftInteractionRef.current = true;
     setDraft(updated);
     setHasActiveDraft(
       Boolean(

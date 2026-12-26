@@ -227,12 +227,13 @@ export function validateFileForSlot(
   const hasAllowedExtension = slot.acceptedExtensions.some((extension) =>
     file.name.toLowerCase().endsWith(extension),
   );
-  const hasAllowedMime =
-    !file.type ||
-    file.type === "application/octet-stream" ||
-    file.type === "binary/octet-stream" ||
-    slot.acceptedMimeTypes.includes(file.type);
-  if (!hasAllowedExtension || !hasAllowedMime) {
+  // The browser-reported MIME is advisory and varies across operating
+  // systems, browsers and files selected from cloud-synced folders. The API
+  // performs the authoritative content validation before storage, so the
+  // extension is the only client-side format gate here. This prevents valid
+  // PDF/DOC/DOCX files from disappearing because the browser reported an
+  // empty, generic or non-standard MIME type.
+  if (!hasAllowedExtension) {
     return createError(
       "UNSUPPORTED_FORMAT",
       `Format non accepté pour « ${slot.title} ». Formats autorisés : ${slot.acceptedExtensions.join(", ").toUpperCase()}.`,
