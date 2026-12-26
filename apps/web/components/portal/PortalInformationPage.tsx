@@ -40,8 +40,9 @@ function InformationPageIntro({ kind }: PortalInformationPageProps) {
         </h1>
         <p className="text-[16px] text-[#555F5A] leading-[1.68] max-w-2xl">
           Votre candidature nous permet d’étudier votre parcours, vos preuves,
-          vos objectifs et la manière dont vous pourriez contribuer. Chaque étape
-          prépare une éventuelle collaboration dans un cadre clair.
+          vos objectifs et la manière dont vous pourriez contribuer. Chaque
+          étape prépare une éventuelle collaboration dans un cadre clair,
+          précisé avec vous avant toute contribution.
         </p>
       </>
     );
@@ -91,7 +92,7 @@ export function PortalInformationPage({ kind }: PortalInformationPageProps) {
                 showArrowBadge
                 onClick={() => navigateFromInformationPage("apply")}
               >
-                Proposer ma candidature
+                Déposer ma candidature
               </Button>
               <Button
                 variant="secondary"

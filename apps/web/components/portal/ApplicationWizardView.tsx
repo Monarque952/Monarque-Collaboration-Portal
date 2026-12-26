@@ -594,10 +594,11 @@ export function ApplicationWizardView({
                 Déposer ma candidature.
               </h1>
               <p className="text-[15px] text-[#555F5A] leading-[1.65] max-w-md">
-                Ce parcours nous permet de comprendre votre profil et d’identifier les
-                 opportunités correspondant à vos compétences et à vos objectifs.
-                 Les conditions d’une éventuelle collaboration sont clarifiées
-                 avant toute proposition.
+                Ce parcours nous permet de comprendre votre profil et
+                d’identifier les opportunités correspondant à vos compétences et
+                à vos objectifs. Si une collaboration est envisagée, son rôle,
+                ses objectifs, sa durée et sa rémunération ou contrepartie sont
+                clarifiés avant toute contribution.
               </p>
             </div>
 
@@ -1509,7 +1510,7 @@ export function ApplicationWizardView({
                             });
                           }}
                           error={errors.acknowledgeNonSalary}
-                          label="Je comprends que ma candidature ouvre un parcours d’étude et qu’une éventuelle mission fera l’objet d’un accord clair avant son acceptation."
+                          label="Je comprends que le dépôt de ma candidature ouvre un parcours d’étude et ne vaut pas engagement automatique. Toute mission ou contribution substantielle fera l’objet d’un accord préalable précisant notamment le rôle, la durée, les livrables et la rémunération ou contrepartie."
                         />
 
                         <CheckboxField

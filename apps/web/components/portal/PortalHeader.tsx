@@ -94,9 +94,7 @@ export function PortalHeader({
               showArrowBadge
               onClick={() => handleLink("apply")}
             >
-              {hasDraft
-                ? "Reprendre ma candidature"
-                : "Proposer ma candidature"}
+              {hasDraft ? "Reprendre ma candidature" : "Déposer ma candidature"}
             </Button>
           </div>
 
@@ -166,7 +164,7 @@ export function PortalHeader({
               >
                 {hasDraft
                   ? "Reprendre ma candidature"
-                  : "Proposer ma candidature"}
+                  : "Déposer ma candidature"}
               </Button>
             </div>
           </motion.nav>
