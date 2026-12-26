@@ -64,11 +64,11 @@ export function HomeView({
             </p>
 
             <div className="bg-[#E8EFEA] rounded-[18px] px-5 py-4 text-sm text-[#10241C] leading-relaxed max-w-xl">
-              Les modalités de collaboration sont définies selon le rôle, la mission et
-              les résultats attendus. Elles peuvent prendre la forme d’une mission,
-              d’honoraires, d’une commission, d’une rémunération liée aux résultats
-              ou d’un autre accord clairement établi avant le début de la
-              contribution.
+              Les modalités de collaboration sont définies selon le rôle, la
+              mission et les résultats attendus. Elles peuvent prendre la forme
+              d’une mission, d’honoraires, d’une commission, d’une rémunération
+              liée aux résultats ou d’un autre accord clairement établi avant le
+              début de la contribution.
             </div>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -310,9 +310,9 @@ export function HomeView({
               Sept étapes pour construire une collaboration claire.
             </h2>
             <p className="text-[15px] text-[#555F5A] leading-relaxed">
-              Votre candidature nous permet d’étudier votre profil et d’identifier les
-              opportunités correspondant à vos compétences, à votre disponibilité
-              et à vos objectifs.
+              Votre candidature nous permet d’étudier votre profil et
+              d’identifier les opportunités correspondant à vos compétences, à
+              votre disponibilité et à vos objectifs.
             </p>
           </div>
 
