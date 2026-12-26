@@ -78,10 +78,17 @@ export class CandidateFilesController {
       limits: { fileSize: 10 * 1024 * 1024, files: 1 },
       fileFilter: (_request, file, callback) => {
         const allowedByMime = ALLOWED_MIME_TYPES.has(file.mimetype);
+        // MIME values reported by desktop/cloud-backed browsers are not
+        // consistent. The service canonicalizes MIME from the extension and
+        // validates the actual bytes, so an allowed extension must not be
+        // rejected before it reaches that authoritative validation.
+        const allowedByExtension = hasAllowedExtension(file.originalname);
         const allowedGenericMime =
-          GENERIC_MIME_TYPES.has(file.mimetype) &&
-          hasAllowedExtension(file.originalname);
-        callback(null, allowedByMime || allowedGenericMime);
+          GENERIC_MIME_TYPES.has(file.mimetype) && allowedByExtension;
+        callback(
+          null,
+          allowedByMime || allowedGenericMime || allowedByExtension,
+        );
       },
     }),
   )

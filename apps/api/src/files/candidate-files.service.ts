@@ -36,12 +36,6 @@ const ZIP_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ]);
 
-const GENERIC_MIME_TYPES = new Set([
-  "",
-  "application/octet-stream",
-  "binary/octet-stream",
-]);
-
 const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
   ".pdf": "application/pdf",
   ".doc": "application/msword",
@@ -62,7 +56,6 @@ export function normalizeCandidateFileMimeType(
   fileName: string,
   reportedMimeType: string,
 ): string {
-  if (!GENERIC_MIME_TYPES.has(reportedMimeType)) return reportedMimeType;
   const extension = fileName.slice(fileName.lastIndexOf(".")).toLowerCase();
   return MIME_TYPES_BY_EXTENSION[extension] ?? reportedMimeType;
 }

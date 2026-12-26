@@ -17,6 +17,17 @@ test("generic browser MIME types are normalized from the file extension", () => 
   );
 });
 
+test("allowed file extensions canonicalize non-standard browser MIME types", () => {
+  assert.equal(
+    normalizeCandidateFileMimeType("cv.pdf", "application/x-pdf"),
+    "application/pdf",
+  );
+  assert.equal(
+    normalizeCandidateFileMimeType("portfolio.png", "image/x-png"),
+    "image/png",
+  );
+});
+
 test("candidate file sizes are JSON-safe after Prisma BigInt reads", () => {
   const serialized = serializeCandidateFile({
     id: "file-1",

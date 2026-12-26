@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Lock, Save, Trash2 } from "lucide-react";
@@ -106,6 +106,11 @@ export function ApplicationWizardView({
   const [pendingUploadReference, setPendingUploadReference] = useState<
     string | null
   >(null);
+  const latestDraftRef = useRef(draft);
+
+  useEffect(() => {
+    latestDraftRef.current = draft;
+  }, [draft]);
 
   const currentStep = draft.currentStep;
   const activeMeta = WIZARD_STEPS.find((s) => s.number === currentStep)!;
@@ -182,7 +187,16 @@ export function ApplicationWizardView({
     const timeout = window.setTimeout(() => {
       void saveDraft(draft)
         .then((saved) => {
-          onDraftChange(saved);
+          // The save started from an older render. Preserve every newer local
+          // change, especially files selected while the request was pending.
+          const current = latestDraftRef.current;
+          const merged = {
+            ...current,
+            draftId: saved.draftId ?? current.draftId,
+            lastSavedAt: saved.lastSavedAt,
+          };
+          latestDraftRef.current = merged;
+          onDraftChange(merged);
           setSaveNotice(
             `Brouillon sauvegardé automatiquement (${saved.lastSavedAt}).`,
           );
@@ -459,8 +473,11 @@ export function ApplicationWizardView({
   const handleDocumentsChange = (
     updater: (prev: UploadedDocument[]) => UploadedDocument[],
   ) => {
-    const nextDocs = updater(draft.documents);
-    onDraftChange({ ...draft, documents: nextDocs });
+    const current = latestDraftRef.current;
+    const nextDocs = updater(current.documents);
+    const nextDraft = { ...current, documents: nextDocs };
+    latestDraftRef.current = nextDraft;
+    onDraftChange(nextDraft);
     setDocErrors((prev) => {
       const copy = { ...prev };
       for (const slot of DOCUMENT_SLOTS) {
