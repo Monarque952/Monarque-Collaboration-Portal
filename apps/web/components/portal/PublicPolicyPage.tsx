@@ -228,7 +228,9 @@ function navigateFromPolicy(view: PortalView, sectionId?: string) {
   }
 
   if (view === "apply" || view === "tracking") {
-    window.location.assign(`/?view=${view}`);
+    window.location.assign(
+      view === "apply" ? "/candidature" : "/suivre-dossier",
+    );
   }
 }
 

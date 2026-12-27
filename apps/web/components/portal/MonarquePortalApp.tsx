@@ -15,6 +15,7 @@ import { PortalHeader } from "@/components/portal/PortalHeader";
 import { PortalFooter } from "@/components/portal/PortalFooter";
 import { HomeView } from "@/components/portal/HomeView";
 import { trackAnalyticsEvent } from "@/lib/analytics";
+import { CONTRIBUTION_DOMAINS } from "@/data/portal-content";
 
 function DynamicViewFallback({ label }: { label: string }) {
   return (
@@ -60,8 +61,20 @@ const TrackingView = dynamic(
   },
 );
 
-export function MonarquePortalApp() {
-  const [view, setView] = useState<PortalView>("home");
+export interface MonarquePortalAppProps {
+  initialView?: PortalView;
+}
+
+function publicRouteForView(view: PortalView): string {
+  if (view === "apply") return "/candidature";
+  if (view === "tracking") return "/suivre-dossier";
+  return "/";
+}
+
+export function MonarquePortalApp({
+  initialView = "home",
+}: MonarquePortalAppProps) {
+  const [view, setView] = useState<PortalView>(initialView);
   const [draft, setDraft] = useState<ApplicationDraft>(() =>
     createEmptyDraft(),
   );
@@ -72,15 +85,53 @@ export function MonarquePortalApp() {
   const draftInteractionRef = useRef(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedKind = params.get("type");
+    const requestedDomain = params.get("domaine");
+    const validRequestedKind: ApplicationKind | undefined =
+      requestedKind === "ciblee" || requestedKind === "spontanee"
+        ? requestedKind
+        : undefined;
+    const routeApplicationOptions =
+      window.location.pathname === "/candidature" &&
+      (validRequestedKind || requestedDomain)
+        ? {
+            kind: validRequestedKind,
+            domain: CONTRIBUTION_DOMAINS.some(
+              ({ id }) => id === requestedDomain,
+            )
+              ? (requestedDomain as ContributionDomainId)
+              : undefined,
+          }
+        : null;
+    const applyRouteOptions = (base: ApplicationDraft): ApplicationDraft => {
+      if (!routeApplicationOptions) return base;
+      return {
+        ...base,
+        collaboration: {
+          ...base.collaboration,
+          applicationKind:
+            routeApplicationOptions.kind ?? base.collaboration.applicationKind,
+          targetNeedId:
+            routeApplicationOptions.domain ?? base.collaboration.targetNeedId,
+        },
+      };
+    };
+
     let mounted = true;
     loadDraft()
       .then((existing) => {
-        if (!mounted || !existing || draftInteractionRef.current) return;
-        setDraft(existing);
-        setHasActiveDraft(Boolean(existing.draftId));
-        trackAnalyticsEvent("application_draft_resumed", {
-          step: existing.currentStep,
-        });
+        if (!mounted || draftInteractionRef.current) return;
+        if (existing) {
+          const restored = applyRouteOptions(existing);
+          setDraft(restored);
+          setHasActiveDraft(Boolean(restored.draftId));
+          trackAnalyticsEvent("application_draft_resumed", {
+            step: restored.currentStep,
+          });
+        } else if (routeApplicationOptions) {
+          setDraft((current) => applyRouteOptions(current));
+        }
       })
       .catch(() => {
         // Aucun brouillon restaurable.
@@ -96,8 +147,18 @@ export function MonarquePortalApp() {
     );
     if (requestedView === "apply" || requestedView === "tracking") {
       setView(requestedView);
-      window.history.replaceState({}, "", "/");
+      window.history.replaceState({}, "", publicRouteForView(requestedView));
     }
+
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === "/candidature") setView("apply");
+      else if (path === "/suivre-dossier") setView("tracking");
+      else if (path === "/") setView("home");
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   const handleNavigate = (nextView: PortalView, sectionId?: string) => {
@@ -108,6 +169,7 @@ export function MonarquePortalApp() {
     setView(nextView);
 
     if (nextView === "home" && sectionId) {
+      window.history.pushState({}, "", `/#${sectionId}`);
       requestAnimationFrame(() => {
         setTimeout(() => {
           const el = document.getElementById(sectionId);
@@ -120,6 +182,7 @@ export function MonarquePortalApp() {
     if (nextView !== "tracking") {
       setTrackingReference("");
     }
+    window.history.pushState({}, "", publicRouteForView(nextView));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -146,6 +209,15 @@ export function MonarquePortalApp() {
       }));
     }
     setView("apply");
+    const params = new URLSearchParams();
+    if (options?.domain) params.set("domaine", options.domain);
+    if (options?.kind) params.set("type", options.kind);
+    const query = params.toString();
+    window.history.pushState(
+      {},
+      "",
+      `${publicRouteForView("apply")}${query ? `?${query}` : ""}`,
+    );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
