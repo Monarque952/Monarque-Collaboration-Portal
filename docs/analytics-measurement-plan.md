@@ -27,6 +27,7 @@ contenu saisi par l’utilisateur n’est envoyé.
 - `application_start`
 - `application_step_view`
 - `application_step_continue`
+- `application_step_1_completed`, `application_step_2_completed`, `application_step_3_completed`
 - `application_validation_error`
 - `application_draft_resumed`
 - `application_file_upload_started`
@@ -64,3 +65,30 @@ quitte une page. L’abandon est donc calculé à partir des étapes atteintes, 
 erreurs, des uploads et de l’absence de progression pendant une fenêtre définie.
 Les créations de dossiers, fichiers et notifications confirmées par l’API
 restent les faits opérationnels de référence.
+
+## Objectifs et entonnoirs Umami
+
+Les objectifs enregistrés dans Umami doivent rester limités aux résultats utiles
+à la décision :
+
+- `Candidature démarrée` → événement `application_start`.
+- `Candidature soumise avec succès` → événement `application_submit_succeeded`.
+- `Recherche de dossier aboutie` → événement `tracking_search_succeeded`.
+
+L’entonnoir principal du formulaire utilise une fenêtre de 24 heures :
+
+1. `application_start`
+2. `application_step_1_completed`
+3. `application_step_2_completed`
+4. `application_step_3_completed`
+5. `application_submit_succeeded`
+
+Un second entonnoir mesure le suivi de dossier :
+
+1. `tracking_search_attempted`
+2. `tracking_search_succeeded`
+
+Les événements d’étape explicites sont intentionnels : ils permettent à Umami
+de mesurer les abandons entre deux étapes sans transmettre le contenu saisi et
+sans dépendre de propriétés d’événement non filtrables par toutes les versions
+supportées d’Umami.

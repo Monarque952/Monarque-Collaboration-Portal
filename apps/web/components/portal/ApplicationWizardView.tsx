@@ -449,8 +449,17 @@ export function ApplicationWizardView({
     if (!validateStep(currentStep)) return;
     if (currentStep < 4) {
       const nextStep = (currentStep + 1) as ApplicationStep;
+      const stepCompletionEvents = {
+        1: "application_step_1_completed",
+        2: "application_step_2_completed",
+        3: "application_step_3_completed",
+      } as const;
       trackAnalyticsEvent("application_step_continue", {
         step: currentStep,
+        application_kind: draft.collaboration.applicationKind,
+        profile_type: draft.identity.profileType,
+      });
+      trackAnalyticsEvent(stepCompletionEvents[currentStep as 1 | 2 | 3], {
         application_kind: draft.collaboration.applicationKind,
         profile_type: draft.identity.profileType,
       });
