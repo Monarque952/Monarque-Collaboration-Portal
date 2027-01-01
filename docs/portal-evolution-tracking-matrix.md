@@ -108,11 +108,11 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 | Tâche                                                | Poids phase | Niveau | Preuve                                                                                                 | Blocage                      |
 | ---------------------------------------------------- | ----------: | -----: | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| P1.1 Vocabulaire et mapping des statuts validés      |        15 % |   75 % | `docs/status-transition-policy-v1.md` ; PR #33 ; CI 53188074335                                        | Fusion/post-fusion absentes  |
-| P1.2 Règles de transition et rôles définis           |        15 % |   75 % | `apps/api/src/admin/status-transition-rules.ts` ; PR #33 ; CI 53188074335                              | Fusion/post-fusion absentes  |
-| P1.3 Service serveur atomique implémenté             |        20 % |   75 % | `apps/api/src/admin/admin.service.ts` ; PR #33 ; CI 53188074335                                        | Fusion/post-fusion absentes  |
-| P1.4 Historique et version des règles implémentés    |        15 % |   75 % | `apps/api/prisma/migrations/0016_candidate_status_transitions/migration.sql` ; PR #33 ; CI 53188074335 | Fusion/post-fusion absentes  |
-| P1.5 Tests autorisation, concurrence et idempotence  |        20 % |   75 % | `apps/api/test/admin-status-transition.test.mjs` ; PR #33 ; CI 53188074335                             | Fusion/post-fusion absentes  |
+| P1.1 Vocabulaire et mapping des statuts validés      |        15 % |   75 % | `docs/status-transition-policy-v1.md` ; PR #33 ; CI 53189680909                                        | Fusion/post-fusion absentes  |
+| P1.2 Règles de transition et rôles définis           |        15 % |   75 % | `apps/api/src/admin/status-transition-rules.ts` ; PR #33 ; CI 53189680909                              | Fusion/post-fusion absentes  |
+| P1.3 Service serveur atomique implémenté             |        20 % |   75 % | `apps/api/src/admin/admin.service.ts` ; PR #33 ; CI 53189680909                                        | Fusion/post-fusion absentes  |
+| P1.4 Historique et version des règles implémentés    |        15 % |   75 % | `apps/api/prisma/migrations/0016_candidate_status_transitions/migration.sql` ; PR #33 ; CI 53189680909 | Fusion/post-fusion absentes  |
+| P1.5 Tests autorisation, concurrence et idempotence  |        20 % |   75 % | `apps/api/test/admin-status-transition.test.mjs` ; PR #33 ; CI 53189680909                             | Fusion/post-fusion absentes  |
 | P1.6 Contrat API, migration et Figma de la verticale |        15 % |   50 % | `docs/api-contracts-v1.md`, `docs/phase1-figma-screen-spec.md`                                         | Frames Figma non construites |
 
 ### P2 — Informations et révisions — poids phase 11 %
