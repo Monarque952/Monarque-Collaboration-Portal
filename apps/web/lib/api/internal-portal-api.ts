@@ -27,6 +27,7 @@ import type {
   InternalEvaluation,
   InternalIntegrationError,
   InternalOperatorProfile,
+  InternalStatusTransitionOption,
 } from "@/types/internal";
 
 export const IS_INTERNAL_MOCK_MODE = false;
@@ -161,6 +162,7 @@ const BACKEND_STATUS: Record<ApplicationStatus, string> = {
 const FRONT_STATUS: Record<string, ApplicationStatus> = Object.fromEntries(
   Object.entries(BACKEND_STATUS).map(([key, value]) => [value, key]),
 ) as Record<string, ApplicationStatus>;
+FRONT_STATUS.EVALUATION = "evaluation_a_realiser";
 const DOMAIN_IDS = new Set<ContributionDomainId>([
   "produit_analyse_metier",
   "developpement_logiciel",
@@ -569,6 +571,37 @@ export async function fetchInternalApplicationDetail(
     ),
   );
 }
+
+export async function fetchInternalStatusOptions(reference: string): Promise<{
+  currentStatus: ApplicationStatus;
+  ruleVersion: string;
+  options: InternalStatusTransitionOption[];
+}> {
+  const response = await request<{
+    currentStatus: string;
+    ruleVersion: string;
+    options: Array<{
+      to: string;
+      allowedRoles: Array<"REVIEWER" | "DECISION_MAKER">;
+      requiresReason: boolean;
+      requiresHumanDecision: boolean;
+      version: string;
+    }>;
+  }>(`admin/candidates/${encodeURIComponent(reference)}/status-options`);
+
+  return {
+    currentStatus: mapStatus(response.currentStatus),
+    ruleVersion: response.ruleVersion,
+    options: response.options.map((option) => ({
+      to: mapStatus(option.to),
+      label: getStatusLabel(mapStatus(option.to)),
+      allowedRoles: option.allowedRoles,
+      requiresReason: option.requiresReason,
+      requiresHumanDecision: option.requiresHumanDecision,
+      ruleVersion: option.version,
+    })),
+  };
+}
 export async function fetchAllInternalDetailsForViews(): Promise<
   InternalApplicationDetail[]
 > {
@@ -632,9 +665,11 @@ export async function updateInternalApplicationStatus(
   id: string,
   status: ApplicationStatus,
   comment: string,
+  idempotencyKey: string,
 ): Promise<InternalApplicationDetail> {
   await request(`admin/candidates/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
+    headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({
       status: BACKEND_STATUS[status],
       reason: comment.trim(),

@@ -45,7 +45,11 @@ lisible en cas de texte long.
 Un fichier Figma a été créé pour cette verticale :
 https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi
 
-La création des frames est bloquée par la limite d’appels MCP du forfait Figma
-Starter dans la session d’exécution. Le fichier existe, mais il ne constitue
-pas encore une maquette validée. P1.9 reste donc au niveau **cadré** et bloque
-la validation frontend de cette verticale.
+La création des frames reste indisponible dans l’environnement actuel. Cette
+limitation ne bloque plus la livraison : par décision explicite, le frontend
+P1 est construit directement depuis le contrat backend validé. La maquette
+Figma est conservée comme support de reconstruction visuelle ultérieure et ne
+peut pas devenir une nouvelle source de vérité métier.
+
+L’implémentation livrée est décrite dans
+[`docs/phase1-frontend-status-transition.md`](phase1-frontend-status-transition.md).

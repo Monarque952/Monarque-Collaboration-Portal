@@ -148,6 +148,15 @@ export interface InternalStatusHistoryEntry {
   comment: string;
 }
 
+export interface InternalStatusTransitionOption {
+  to: ApplicationStatus;
+  label: string;
+  allowedRoles: Array<"REVIEWER" | "DECISION_MAKER">;
+  requiresReason: boolean;
+  requiresHumanDecision: boolean;
+  ruleVersion: string;
+}
+
 export interface InternalApplicationSummary {
   id: string;
   reference: string;

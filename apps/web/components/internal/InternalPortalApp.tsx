@@ -62,6 +62,7 @@ import {
   fetchInternalApplications,
   fetchInternalDashboard,
   fetchInternalSession,
+  fetchInternalStatusOptions,
   logoutInternal,
   resetInternalDemoState,
   sendInternalOfficialMessage,
@@ -85,6 +86,7 @@ import {
   InternalIntegrationError,
   InternalNavSection,
   InternalOperatorProfile,
+  InternalStatusTransitionOption,
   InternalRetentionCandidate,
   InternalPreviewState,
 } from "@/types/internal";
@@ -203,6 +205,9 @@ export function InternalPortalApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] =
     useState<InternalApplicationDetail | null>(null);
+  const [statusOptions, setStatusOptions] = useState<
+    InternalStatusTransitionOption[]
+  >([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailTab, setDetailTab] = useState<InternalDetailTab>("apercu");
   const [drawerOpenOnMobile, setDrawerOpenOnMobile] = useState(false);
@@ -243,11 +248,16 @@ export function InternalPortalApp() {
             : (nextApps[0]?.id ?? null);
         if (idToOpen) {
           setSelectedId(idToOpen);
-          const d = await fetchInternalApplicationDetail(idToOpen);
+          const [d, options] = await Promise.all([
+            fetchInternalApplicationDetail(idToOpen),
+            fetchInternalStatusOptions(idToOpen),
+          ]);
           setSelectedDetail(d);
+          setStatusOptions(options.options);
         } else {
           setSelectedId(null);
           setSelectedDetail(null);
+          setStatusOptions([]);
         }
       } catch (err) {
         const apiErr = err as InternalApiError;
@@ -284,8 +294,14 @@ export function InternalPortalApp() {
         const firstId = nextApps[0]?.id ?? null;
         if (firstId) {
           setSelectedId(firstId);
-          const firstDetail = await fetchInternalApplicationDetail(firstId);
-          if (!cancelled) setSelectedDetail(firstDetail);
+          const [firstDetail, options] = await Promise.all([
+            fetchInternalApplicationDetail(firstId),
+            fetchInternalStatusOptions(firstId),
+          ]);
+          if (!cancelled) {
+            setSelectedDetail(firstDetail);
+            setStatusOptions(options.options);
+          }
         }
       })
       .catch((err: unknown) => {
@@ -350,10 +366,15 @@ export function InternalPortalApp() {
       if (selectedId && !nextApps.some((a) => a.id === selectedId)) {
         setSelectedId(nextApps[0]?.id ?? null);
         if (nextApps[0]) {
-          const d = await fetchInternalApplicationDetail(nextApps[0].id);
+          const [d, options] = await Promise.all([
+            fetchInternalApplicationDetail(nextApps[0].id),
+            fetchInternalStatusOptions(nextApps[0].id),
+          ]);
           setSelectedDetail(d);
+          setStatusOptions(options.options);
         } else {
           setSelectedDetail(null);
+          setStatusOptions([]);
         }
       }
     } catch (err) {
@@ -371,8 +392,12 @@ export function InternalPortalApp() {
     setDetailLoading(true);
     setDetailTab("apercu");
     try {
-      const d = await fetchInternalApplicationDetail(id);
+      const [d, options] = await Promise.all([
+        fetchInternalApplicationDetail(id),
+        fetchInternalStatusOptions(id),
+      ]);
       setSelectedDetail(d);
+      setStatusOptions(options.options);
     } catch (err) {
       const apiErr = err as InternalApiError;
       setGlobalError({
@@ -386,12 +411,14 @@ export function InternalPortalApp() {
   }
 
   async function refreshAfterMutation(updated: InternalApplicationDetail) {
-    setSelectedDetail(updated);
-    const [nextKpis, nextApps, nextDetails] = await Promise.all([
+    const [options, nextKpis, nextApps, nextDetails] = await Promise.all([
+      fetchInternalStatusOptions(updated.reference),
       fetchInternalDashboard(),
       fetchInternalApplications(filters),
       fetchAllInternalDetailsForViews(),
     ]);
+    setSelectedDetail(updated);
+    setStatusOptions(options.options);
     setKpis(nextKpis);
     setApplications(nextApps);
     setAllDetails(nextDetails);
@@ -400,12 +427,14 @@ export function InternalPortalApp() {
   async function handleUpdateStatus(
     status: ApplicationStatus,
     comment: string,
+    idempotencyKey: string,
   ) {
     if (!selectedDetail) return;
     const updated = await updateInternalApplicationStatus(
       selectedDetail.id,
       status,
       comment,
+      idempotencyKey,
     );
     await refreshAfterMutation(updated);
   }
@@ -1279,6 +1308,7 @@ export function InternalPortalApp() {
                   setSelectedDetail(null);
                 }}
                 onUpdateStatus={handleUpdateStatus}
+                statusOptions={statusOptions}
                 onAddPrivateNote={handleAddPrivateNote}
                 onSendOfficialMessage={handleSendOfficialMessage}
                 onCreateEvaluation={handleCreateEvaluation}
@@ -1312,6 +1342,7 @@ export function InternalPortalApp() {
               onTabChange={setDetailTab}
               onClose={() => setDrawerOpenOnMobile(false)}
               onUpdateStatus={handleUpdateStatus}
+              statusOptions={statusOptions}
               onAddPrivateNote={handleAddPrivateNote}
               onSendOfficialMessage={handleSendOfficialMessage}
               onCreateEvaluation={handleCreateEvaluation}

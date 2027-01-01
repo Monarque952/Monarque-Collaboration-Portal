@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Archive,
@@ -27,7 +27,6 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusTimeline } from "@/components/ui/StatusTimeline";
 import {
-  ALL_OFFICIAL_STATUSES,
   formatBytes,
   getDocumentCategoryLabel,
   getDomainLabel,
@@ -42,6 +41,7 @@ import {
   InternalApplicationDetail,
   InternalDetailTab,
   InternalEvaluation,
+  InternalStatusTransitionOption,
 } from "@/types/internal";
 import { ApplicationStatus } from "@/types/portal";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,12 @@ export interface InternalDetailDrawerProps {
   activeTab: InternalDetailTab;
   onTabChange: (tab: InternalDetailTab) => void;
   onClose: () => void;
-  onUpdateStatus: (status: ApplicationStatus, comment: string) => Promise<void>;
+  onUpdateStatus: (
+    status: ApplicationStatus,
+    comment: string,
+    idempotencyKey: string,
+  ) => Promise<void>;
+  statusOptions: InternalStatusTransitionOption[];
   onAddPrivateNote: (body: string) => Promise<void>;
   onSendOfficialMessage: (subject: string, body: string) => Promise<void>;
   onCreateEvaluation: (
@@ -95,6 +100,7 @@ export function InternalDetailDrawer({
   onTabChange,
   onClose,
   onUpdateStatus,
+  statusOptions,
   onAddPrivateNote,
   onSendOfficialMessage,
   onCreateEvaluation,
@@ -104,6 +110,7 @@ export function InternalDetailDrawer({
 }: InternalDetailDrawerProps) {
   const [statusChoice, setStatusChoice] = useState<ApplicationStatus | "">("");
   const [statusComment, setStatusComment] = useState("");
+  const [statusIdempotencyKey, setStatusIdempotencyKey] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   const [noteBody, setNoteBody] = useState("");
@@ -130,14 +137,37 @@ export function InternalDetailDrawer({
   const [archiveConfirmed, setArchiveConfirmed] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 
+  useEffect(() => {
+    setStatusChoice("");
+    setStatusComment("");
+    setStatusIdempotencyKey("");
+  }, [detail?.id, detail?.status]);
+
+  function createIdempotencyKey(): string {
+    return globalThis.crypto?.randomUUID?.() ?? `status-${Date.now()}`;
+  }
+
   async function handleStatusSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!detail || !statusChoice) return;
+    const selectedOption = statusOptions.find(
+      (option) => option.to === statusChoice,
+    );
+    if (selectedOption?.requiresReason && !statusComment.trim()) {
+      setActionFeedback({
+        variant: "error",
+        message: "Un motif est obligatoire pour ce changement de statut.",
+      });
+      return;
+    }
     setActionFeedback(null);
     setIsUpdatingStatus(true);
+    const idempotencyKey = statusIdempotencyKey || createIdempotencyKey();
+    setStatusIdempotencyKey(idempotencyKey);
     try {
-      await onUpdateStatus(statusChoice, statusComment);
+      await onUpdateStatus(statusChoice, statusComment, idempotencyKey);
       setStatusComment("");
+      setStatusIdempotencyKey("");
       setActionFeedback({
         variant: "success",
         message: `Statut mis à jour vers « ${getStatusLabel(statusChoice)} ».`,
@@ -246,6 +276,7 @@ export function InternalDetailDrawer({
       await onUpdateStatus(
         "archivee",
         "Dossier archivé depuis l’espace interne.",
+        createIdempotencyKey(),
       );
       setShowArchiveConfirm(false);
       setArchiveConfirmed(false);
@@ -341,14 +372,13 @@ export function InternalDetailDrawer({
 
   const safeWebsite = sanitizeExternalUrl(detail.websiteOrLinkedIn);
   const safeProjectLinks = sanitizeExternalUrl(detail.projectLinks);
-  const editableStatuses = canApplyFinalDecision
-    ? ALL_OFFICIAL_STATUSES
-    : ALL_OFFICIAL_STATUSES.filter(
-        (status) =>
-          !["retenue_pour_discussion", "non_retenue", "archivee"].includes(
-            status,
-          ),
-      );
+  const currentRole = canApplyFinalDecision ? "DECISION_MAKER" : "REVIEWER";
+  const editableStatuses = statusOptions.filter((option) =>
+    option.allowedRoles.includes(currentRole),
+  );
+  const selectedStatusOption = statusOptions.find(
+    (option) => option.to === statusChoice,
+  );
 
   return (
     <div className="h-full flex flex-col bg-white overflow-hidden">
@@ -680,24 +710,37 @@ export function InternalDetailDrawer({
                 label="Nouveau statut"
                 required
                 value={statusChoice}
-                onChange={(e) =>
-                  setStatusChoice(e.target.value as ApplicationStatus)
-                }
+                onChange={(e) => {
+                  setStatusChoice(e.target.value as ApplicationStatus);
+                  setStatusIdempotencyKey("");
+                }}
                 placeholder="Choisir un statut officiel"
-                options={editableStatuses.map((st) => ({
-                  value: st,
-                  label: getStatusLabel(st),
+                options={editableStatuses.map((option) => ({
+                  value: option.to,
+                  label: option.label,
                 }))}
               />
-              {!canApplyFinalDecision && (
+              {selectedStatusOption?.requiresHumanDecision && (
                 <p className="text-[11px] text-[#8C4D00]">
-                  Les statuts finaux sont réservés au décideur final.
+                  Cette décision finale doit être confirmée par un décideur
+                  humain et sera historisée.
+                </p>
+              )}
+              {selectedStatusOption?.requiresReason && (
+                <p className="text-[11px] text-[#8C4D00]">
+                  Un motif non vide est obligatoire pour ce statut.
+                </p>
+              )}
+              {!canApplyFinalDecision && statusOptions.length === 0 && (
+                <p className="text-[11px] text-[#8C4D00]">
+                  Les transitions disponibles sont en cours de chargement.
                 </p>
               )}
               <TextAreaField
                 id="internal-status-comment"
                 label="Commentaire de traçabilité interne"
                 rows={2}
+                required={Boolean(selectedStatusOption?.requiresReason)}
                 value={statusComment}
                 onChange={(e) => setStatusComment(e.target.value)}
                 placeholder="Précisez la raison du changement de statut."

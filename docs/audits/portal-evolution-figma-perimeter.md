@@ -1,7 +1,7 @@
 # Périmètre Figma — évolution du portail
 
 **Date :** 1er janvier 2027
-**Statut :** contrat P1 backend validé ; frames P1 spécifiées, maquette Figma en attente de construction
+**Statut :** contrat P1 backend validé ; implémentation frontend directe livrée, maquette Figma optionnelle
 
 Ce document fixe le périmètre de conception à utiliser pour les futures verticales. Il évite de refaire les pages publiques déjà réalisées et garantit que chaque écran backend est conçu avec ses états réels avant l'intégration frontend.
 
@@ -20,22 +20,25 @@ Ce document fixe le périmètre de conception à utiliser pour les futures verti
 
 Chaque écran doit être produit au minimum en desktop et mobile, avec les états obligatoires de sa verticale. Les permissions, les messages d'erreur, les libellés et les données affichées doivent provenir du contrat API validé, jamais d'une hypothèse visuelle.
 
-Pour P1, la maquette doit reprendre `docs/status-transition-policy-v1.md` et
-prévoir les chemins autorisés, le conflit de concurrence, le motif obligatoire,
-le refus par rôle et le retour idempotent. Aucun composant frontend P1 n'est
-considéré prêt avant validation de ces frames.
+Pour P1, toute future maquette doit reprendre `docs/status-transition-policy-v1.md`
+et prévoir les chemins autorisés, le conflit de concurrence, le motif
+obligatoire, le refus par rôle et le retour idempotent. L’implémentation
+frontend actuelle est déjà considérée comme livrable parce qu’elle consomme
+le contrat backend directement ; une future maquette ne pourra pas remplacer
+ces contrôles serveur.
 
 La spécification détaillée et l’état de la livraison sont dans
 `docs/phase1-figma-screen-spec.md`. Le fichier Figma créé pour P1 est
-https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi ; ses frames restent à
-construire après déblocage de la limite MCP Starter.
+https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi ; ses frames pourront être
+construites plus tard pour reconstruire l’interface visuellement.
 
 ## Périmètre exclu de cette conception
 
 - les pages publiques déjà intégrées (`/`, `/candidature`, pages légales et parcours publics), sauf composants partagés ou correction explicitement décidée ;
 - les notes internes, scores internes, secrets et métadonnées Drive non destinés au candidat ;
 - toute interface basée sur un endpoint ou une règle métier non validée ;
-- toute implémentation frontend avant revue du contrat backend et validation de la maquette.
+- toute implémentation frontend avant revue du contrat backend ; la validation
+  d’une maquette Figma n’est pas un prérequis de livraison.
 
 ## Gouvernance du fichier
 
