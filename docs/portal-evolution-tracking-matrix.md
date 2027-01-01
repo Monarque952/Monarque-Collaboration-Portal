@@ -47,7 +47,7 @@ Une phase ne peut pas dépasser 75 % tant que sa PR n’est pas fusionnée. Elle
 | ID        | Phase                                     |     Poids | Progression | Contribution | Statut                          | Gate suivante                              |
 | --------- | ----------------------------------------- | --------: | ----------: | -----------: | ------------------------------- | ------------------------------------------ |
 | P0        | Audit de référence et gouvernance         |      10 % |       100 % |      10,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`  |
-| P1        | Modèle métier et transitions              |      14 % |     71,25 % |       9,98 % | En vérification                 | CI de PR puis fusion et CI post-fusion     |
+| P1        | Modèle métier et transitions              |      14 % |    100,00 % |      14,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`  |
 | P2        | Informations complémentaires et révisions |      11 % |         0 % |       0,00 % | Bloquée par P1                  | Réponses versionnées et permissions        |
 | P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé    |
 | P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée               |
@@ -56,7 +56,7 @@ Une phase ne peut pas dépasser 75 % tant que sa PR n’est pas fusionnée. Elle
 | P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées |
 | P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée            |
 | P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook               |
-| **Total** |                                           | **100 %** |             |  **19,98 %** |                                 |                                            |
+| **Total** |                                           | **100 %** |             |  **24,00 %** |                                 |                                            |
 
 ### Point de départ du programme
 
@@ -106,14 +106,14 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 ### P1 — Modèle métier et transitions — poids phase 14 %
 
-| Tâche                                               | Poids phase | Niveau | Preuve                                                                                                                 | Blocage                          |
-| --------------------------------------------------- | ----------: | -----: | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| P1.1 Vocabulaire et mapping des statuts validés     |        15 % |   75 % | `docs/status-transition-policy-v1.md` ; PR #33 ; CI 53189680909                                                        | Fusion/post-fusion absentes      |
-| P1.2 Règles de transition et rôles définis          |        15 % |   75 % | `apps/api/src/admin/status-transition-rules.ts` ; PR #33 ; CI 53189680909                                              | Fusion/post-fusion absentes      |
-| P1.3 Service serveur atomique implémenté            |        20 % |   75 % | `apps/api/src/admin/admin.service.ts` ; PR #33 ; CI 53189680909                                                        | Fusion/post-fusion absentes      |
-| P1.4 Historique et version des règles implémentés   |        15 % |   75 % | `apps/api/prisma/migrations/0016_candidate_status_transitions/migration.sql` ; PR #33 ; CI 53189680909                 | Fusion/post-fusion absentes      |
-| P1.5 Tests autorisation, concurrence et idempotence |        20 % |   75 % | `apps/api/test/admin-status-transition.test.mjs` ; PR #33 ; CI 53189680909                                             | Fusion/post-fusion absentes      |
-| P1.6 Contrat API, migration et interface directe    |        15 % |   50 % | `docs/api-contracts-v1.md`, `docs/phase1-frontend-status-transition.md`, branche `monarque/phase-1-status-transitions` | CI de PR puis fusion/post-fusion |
+| Tâche                                               | Poids phase | Niveau | Preuve                                                                                                                                                 | Blocage |
+| --------------------------------------------------- | ----------: | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| P1.1 Vocabulaire et mapping des statuts validés     |        15 % |  100 % | `docs/status-transition-policy-v1.md` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339                                        | —       |
+| P1.2 Règles de transition et rôles définis          |        15 % |  100 % | `apps/api/src/admin/status-transition-rules.ts` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339                              | —       |
+| P1.3 Service serveur atomique implémenté            |        20 % |  100 % | `apps/api/src/admin/admin.service.ts` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339                                        | —       |
+| P1.4 Historique et version des règles implémentés   |        15 % |  100 % | `apps/api/prisma/migrations/0016_candidate_status_transitions/migration.sql` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339 | —       |
+| P1.5 Tests autorisation, concurrence et idempotence |        20 % |  100 % | `apps/api/test/admin-status-transition.test.mjs` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339                             | —       |
+| P1.6 Contrat API, migration et interface directe    |        15 % |  100 % | `docs/api-contracts-v1.md`, `docs/phase1-frontend-status-transition.md` ; PR #33 ; CI PR 53191659676 ; merge 92062f6 ; CI post-fusion 53192348339      | —       |
 
 ### P2 — Informations et révisions — poids phase 11 %
 
