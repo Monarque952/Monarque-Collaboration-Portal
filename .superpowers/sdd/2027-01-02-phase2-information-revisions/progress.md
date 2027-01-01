@@ -32,4 +32,4 @@
 - Task 3: complete — candidate list/detail, draft, single submission, expiration and server-side response validation. Evidence: information-request tests cover draft, submit, duplicate, expiry and cross-candidate access.
 - Task 4: complete — targeted file context is checked against request/item/category/MIME/size and persisted with upload audit. Evidence: candidate file tests include accepted context and category mismatch.
 - Task 5: complete — candidate dynamic response component and internal operator tab are connected to real API contracts; no mock data added. Evidence: web production build passes.
-- Task 6: pending — verification, PR, merge and cleanup.
+- Task 6: complete — local typecheck/build/tests, PR #35, CI PR `53198613327`, squash merge `b8337bb75b40e2da7dc2333985c9839fd3668e32`, CI post-fusion `53199252561`, worktree and branch cleanup verified.
