@@ -41,7 +41,8 @@ Les vérifications suivantes ont été réalisées dans le checkout isolé :
 - `npm run validate` ;
 - `npm audit --omit=dev --audit-level=high` ;
 - `docker version`, `docker compose config` et inspection de l’état Compose local ;
-- vérification production en lecture seule par `ssh kit-service` : Compose, santé HTTPS et métadonnées de release.
+- vérification production en lecture seule par `ssh kit-service` : Compose, santé HTTPS et métadonnées de release ;
+- exécution GitHub Actions de la PR `#31` sur le commit `181c6a25e3edb5715715e43989a5b665ce05aba6`.
 
 Les commandes n’ont pas affiché de secrets. Aucun fichier `.env` réel n’a été copié ou commité.
 
@@ -149,12 +150,15 @@ Les routes publiées dans le build sont notamment `/`, `/candidature`, `/parcour
 | `npm run build`                                                   | réussi : routes Next.js générées                                                              |
 | `npm run lint`                                                    | échec : formatage Prettier sur 57 fichiers API et 20 fichiers web                             |
 | `npm run validate`                                                | échec au premier gate : formatage global sur 178 fichiers au commit de Phase 0                |
+| GitHub Actions PR `#31`                                           | réussi : format, typecheck, lint, tests, migrations PostgreSQL et build                       |
 | `docker compose -f docker-compose.dev.yml config --quiet`         | réussi                                                                                        |
 | Compose production local                                          | non vérifiable : `.env.production` absent du checkout, conformément à la politique de secrets |
 
 ### Dépendances signalées
 
 `npm audit --omit=dev --audit-level=high` signale notamment `nodemailer` (élevé), `deepmerge-ts`/`effect` via Prisma (élevé) et `uuid` (modéré), avec des corrections qui peuvent introduire des changements majeurs. Les PR Dependabot doivent être traitées dans des PR séparées, jamais par un `audit fix --force` non contrôlé.
+
+Le contrôle local Windows signale 178 fichiers, tandis que le même workflow GitHub Actions passe sur Ubuntu avec `All matched files use Prettier code style!`. Cette divergence d’environnement est conservée comme point de diagnostic ; la preuve CI de référence est le run GitHub de la PR `#31`.
 
 ## 7. Vérification production en lecture seule
 
@@ -193,11 +197,11 @@ Ces commits sont des ancêtres de `origin/main`, et les changements intervenus a
 
 ## 9. Décision de passage
 
-**P0 est documentée et vérifiable.** La Phase 1 peut être cadrée dans une branche dédiée depuis `origin/main`, mais son implémentation reste bloquée jusqu’à la validation des décisions et des gates ci-dessous. Il faut :
+**P0 est documentée et vérifiable.** La CI de la PR `#31` est verte sur le commit audité par GitHub Actions. La Phase 1 peut être cadrée dans une branche dédiée depuis `origin/main`, mais son implémentation reste bloquée jusqu’à la validation des décisions et des gates métier ci-dessous. Il faut :
 
 - ne pas déployer de nouvelle migration avant validation du mapping des statuts ;
 - conserver la production en l’état ;
-- traiter la CI de formatage comme une dette explicite et non comme un résultat vert ;
+- conserver la preuve CI GitHub de la PR `#31` et résoudre la divergence du contrôle local avant d'introduire une modification de formatage ;
 - ne pas déclarer la production synchronisée tant que la release web/API n’est pas atomique ;
 - résoudre les décisions ouvertes `D-001` à `D-004` dans `docs/decisions-open.md`.
 

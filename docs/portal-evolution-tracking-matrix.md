@@ -84,9 +84,9 @@ Les poids de chaque phase totalisent 100 % à l’intérieur de la phase. La col
 ### Traçabilité des preuves P0
 
 - Vérifications locales exécutées le 1er janvier 2027 dans la branche `codex/phase-0-baseline` : `npm ci`, `npm run prisma:validate`, `npm run prisma:generate`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run lint`, `npm run validate` et `docker compose -f docker-compose.dev.yml config --quiet`.
-- Résultats détaillés et limites : `docs/audits/portal-evolution-baseline.md` ; les tests sont à 49/49, le typecheck et le build passent, mais le contrôle de formatage global échoue sur 178 fichiers au commit de Phase 0.
+- Résultats détaillés et limites : `docs/audits/portal-evolution-baseline.md` ; les tests sont à 49/49, le typecheck et le build passent ; le contrôle local Windows diverge du run Ubuntu, tandis que la CI GitHub de la PR `#31` est verte sur le commit `181c6a2`.
 - Vérifications production en lecture seule réalisées via `ssh kit-service` : containers healthy, HTTPS et endpoints de santé HTTP 200 ; les métadonnées de release web/API restent non atomiques et le backup/restore n'est pas prouvé.
-- Aucune revue de PR, CI GitHub, fusion ou CI post-fusion n'est incluse dans ce score.
+- La CI GitHub de la PR `#31` est incluse comme preuve ; aucune revue GitHub, fusion ou CI post-fusion n'est encore disponible.
 
 ### Correspondance avec le plan détaillé
 
