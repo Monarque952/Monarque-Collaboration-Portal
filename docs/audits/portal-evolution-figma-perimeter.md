@@ -1,7 +1,7 @@
 # Périmètre Figma — évolution du portail
 
 **Date :** 1er janvier 2027
-**Statut :** cadrage Phase 0 ; aucun écran de nouvelle verticale validé
+**Statut :** contrat P1 backend validé ; frames P1 spécifiées, maquette Figma en attente de construction
 
 Ce document fixe le périmètre de conception à utiliser pour les futures verticales. Il évite de refaire les pages publiques déjà réalisées et garantit que chaque écran backend est conçu avec ses états réels avant l'intégration frontend.
 
@@ -19,6 +19,16 @@ Ce document fixe le périmètre de conception à utiliser pour les futures verti
 | P8 — Consolidation interface   | Tous les rôles                  | navigation et composants transversaux                          | responsive, accessibilité, focus, erreur, permission, état vide        |
 
 Chaque écran doit être produit au minimum en desktop et mobile, avec les états obligatoires de sa verticale. Les permissions, les messages d'erreur, les libellés et les données affichées doivent provenir du contrat API validé, jamais d'une hypothèse visuelle.
+
+Pour P1, la maquette doit reprendre `docs/status-transition-policy-v1.md` et
+prévoir les chemins autorisés, le conflit de concurrence, le motif obligatoire,
+le refus par rôle et le retour idempotent. Aucun composant frontend P1 n'est
+considéré prêt avant validation de ces frames.
+
+La spécification détaillée et l’état de la livraison sont dans
+`docs/phase1-figma-screen-spec.md`. Le fichier Figma créé pour P1 est
+https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi ; ses frames restent à
+construire après déblocage de la limite MCP Starter.
 
 ## Périmètre exclu de cette conception
 

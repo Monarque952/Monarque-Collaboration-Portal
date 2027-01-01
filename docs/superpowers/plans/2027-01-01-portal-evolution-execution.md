@@ -324,7 +324,7 @@ P3 est volontairement placé avant les évaluations : une invitation, une demand
 Pour chaque phase :
 
 1. partir d’un `origin/main` vérifié après avoir préservé tout travail local existant ;
-2. créer une branche dédiée, par exemple `codex/phase-3-notification-outbox` ;
+2. créer une branche dédiée, par exemple `monarque/phase-3-notification-outbox` ;
 3. écrire ou mettre à jour l’ADR et la documentation de phase ;
 4. réaliser le backend et les tests avant le frontend ;
 5. joindre les preuves dans la PR ;

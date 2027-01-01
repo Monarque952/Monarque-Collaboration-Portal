@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -24,6 +25,11 @@ export class AdminController {
   @Get()
   list(@Query() filters: AdminListDto) {
     return this.admin.list(filters);
+  }
+
+  @Get(":reference/status-options")
+  getStatusOptions(@Param("reference") reference: string) {
+    return this.admin.getStatusOptions(reference);
   }
 
   @Get(":reference")
@@ -51,6 +57,7 @@ export class AdminController {
     @Param("reference") reference: string,
     @Body() dto: UpdateStatusDto,
     @Req() request: RequestWithAdmin,
+    @Headers("idempotency-key") idempotencyKey?: string,
   ) {
     return this.admin.updateStatus(
       reference,
@@ -58,6 +65,7 @@ export class AdminController {
       request.admin!.subject,
       request.admin!.role,
       dto.reason,
+      idempotencyKey,
     );
   }
 

@@ -190,6 +190,9 @@ model CandidateStatusHistory {
   fromStatus  CandidateStatus?
   toStatus    CandidateStatus
   changedBy   String
+  changedByRole String         @default("LEGACY")
+  ruleVersion String           @default("legacy.v1")
+  idempotencyKey String?       @unique
   reason      String?
   createdAt   DateTime       @default(now())
 

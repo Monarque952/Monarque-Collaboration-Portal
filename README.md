@@ -66,6 +66,7 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 - [Matrice de compatibilité des statuts](docs/audits/portal-status-compatibility-matrix.md)
 - [Périmètre Figma des évolutions](docs/audits/portal-evolution-figma-perimeter.md)
 - [Décisions ouvertes](docs/decisions-open.md)
+- [Politique de statuts et transitions v1](docs/status-transition-policy-v1.md)
 
 ### Technique
 
