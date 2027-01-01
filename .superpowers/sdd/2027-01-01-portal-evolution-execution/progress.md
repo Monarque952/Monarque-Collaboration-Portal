@@ -41,8 +41,8 @@
 
 - Local baseline after dependency installation and Prisma generation: 49/49 tests passed.
 - Phase 1 targeted suite: 7/7 tests passed after the idempotency-key length guard.
-- Full API suite after Phase 1 changes: 58/58 tests passed; build passed.
-- Temporary PostgreSQL 17 integration run: migration deploy succeeded; real transition, idempotency and concurrent transitions passed; temporary container removed.
+- Full API suite after Phase 1 changes: 61/61 tests passed; build passed.
+- Reproducible PostgreSQL 17 integration run `apps/api/test/admin-status-transition.integration.mjs`: migration deploy succeeded; real transition, idempotency, unique-key replay and concurrent transitions passed; synthetic candidate and temporary container removed.
 - Figma file created for the vertical: https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi
 - PR #33 CI on exact head `8dd0844d460ce68ef5be0312941bd2cea7707a38`: passed in run `53188074335`.
 - Whole-branch review: no additional code defect identified; merge deliberately withheld until P1.9 Figma validation.

@@ -239,6 +239,10 @@ retournés au navigateur.
   motif obligatoire manquant retourne `400`. La réponse contient `reference`,
   `status`, `updatedAt`, `transitionId` et `idempotent`.
 
+  Les conflits de concurrence PostgreSQL et les collisions de clé d’idempotence
+  sont ramenés à `409 Conflict` ; une collision d’idempotence correspondant à la
+  même transition retourne le résultat déjà engagé.
+
   Les détails de vocabulaire, du graphe, de compatibilité et de migration sont
   dans `docs/status-transition-policy-v1.md`.
 

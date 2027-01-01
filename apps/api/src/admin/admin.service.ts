@@ -131,112 +131,164 @@ export class AdminService {
       );
     }
 
-    return this.prisma.$transaction(
-      async (tx) => {
-        if (normalizedIdempotencyKey) {
-          const previous = await tx.candidateStatusHistory.findUnique({
-            where: { idempotencyKey: normalizedIdempotencyKey },
-          });
-          if (previous) {
-            const previousCandidate = await tx.candidate.findUnique({
-              where: { id: previous.candidateId },
-              select: { reference: true },
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          if (normalizedIdempotencyKey) {
+            const previous = await tx.candidateStatusHistory.findUnique({
+              where: { idempotencyKey: normalizedIdempotencyKey },
             });
-            if (
-              !previousCandidate ||
-              previousCandidate.reference !== reference ||
-              previous.toStatus !== status
-            ) {
-              throw new ConflictException(
-                "La clé d’idempotence est déjà utilisée pour une autre transition",
-              );
+            if (previous) {
+              const previousCandidate = await tx.candidate.findUnique({
+                where: { id: previous.candidateId },
+                select: { reference: true },
+              });
+              if (
+                !previousCandidate ||
+                previousCandidate.reference !== reference ||
+                previous.toStatus !== status
+              ) {
+                throw new ConflictException(
+                  "La clé d’idempotence est déjà utilisée pour une autre transition",
+                );
+              }
+              return {
+                reference: previousCandidate.reference,
+                status: previous.toStatus,
+                updatedAt: previous.createdAt,
+                transitionId: previous.id,
+                idempotent: true,
+              };
             }
-            return {
-              reference: previousCandidate.reference,
-              status: previous.toStatus,
-              updatedAt: previous.createdAt,
-              transitionId: previous.id,
-              idempotent: true,
-            };
           }
-        }
 
-        const candidate = await tx.candidate.findUnique({
-          where: { reference },
-          select: { id: true, reference: true, status: true },
-        });
-        if (!candidate) throw new NotFoundException("Candidature introuvable");
+          const candidate = await tx.candidate.findUnique({
+            where: { reference },
+            select: { id: true, reference: true, status: true },
+          });
+          if (!candidate)
+            throw new NotFoundException("Candidature introuvable");
 
-        const rule = getStatusTransitionRule(candidate.status, status);
-        if (!rule) {
-          throw new ConflictException(
-            `Transition de ${candidate.status} vers ${status} interdite`,
-          );
-        }
-        if (!rule.allowedRoles.includes(role)) {
-          throw new ForbiddenException(
-            "Seul le décideur final peut appliquer ce statut",
-          );
-        }
-        if (rule.requiresReason && !normalizedReason) {
-          throw new BadRequestException(
-            "Un motif est obligatoire pour cette transition",
-          );
-        }
+          const rule = getStatusTransitionRule(candidate.status, status);
+          if (!rule) {
+            throw new ConflictException(
+              `Transition de ${candidate.status} vers ${status} interdite`,
+            );
+          }
+          if (!rule.allowedRoles.includes(role)) {
+            throw new ForbiddenException(
+              "Seul le décideur final peut appliquer ce statut",
+            );
+          }
+          if (rule.requiresReason && !normalizedReason) {
+            throw new BadRequestException(
+              "Un motif est obligatoire pour cette transition",
+            );
+          }
 
-        const updated = await tx.candidate.updateMany({
-          where: { id: candidate.id, status: candidate.status },
-          data: { status },
-        });
-        if (updated.count !== 1) {
-          throw new ConflictException(
-            "La candidature a été modifiée par une autre opération",
-          );
-        }
+          const updated = await tx.candidate.updateMany({
+            where: { id: candidate.id, status: candidate.status },
+            data: { status },
+          });
+          if (updated.count !== 1) {
+            throw new ConflictException(
+              "La candidature a été modifiée par une autre opération",
+            );
+          }
 
-        const history = await tx.candidateStatusHistory.create({
-          data: {
-            candidateId: candidate.id,
-            fromStatus: candidate.status,
-            toStatus: status,
-            changedBy,
-            changedByRole: role,
-            ruleVersion: rule.version,
-            idempotencyKey: normalizedIdempotencyKey,
-            reason: normalizedReason,
-          },
-        });
-        await tx.auditEvent.create({
-          data: {
-            candidateId: candidate.id,
-            eventType: "CANDIDATE_STATUS_CHANGED",
-            metadata: {
+          const history = await tx.candidateStatusHistory.create({
+            data: {
+              candidateId: candidate.id,
               fromStatus: candidate.status,
               toStatus: status,
               changedBy,
               changedByRole: role,
               ruleVersion: rule.version,
               idempotencyKey: normalizedIdempotencyKey,
+              reason: normalizedReason,
             },
-          },
-        });
-        const updatedCandidate = await tx.candidate.findUnique({
-          where: { id: candidate.id },
-          select: { reference: true, status: true, updatedAt: true },
-        });
-        if (!updatedCandidate) {
-          throw new NotFoundException(
-            "Candidature introuvable après transition",
-          );
-        }
-        return {
-          ...updatedCandidate,
-          transitionId: history.id,
-          idempotent: false,
-        };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+          });
+          await tx.auditEvent.create({
+            data: {
+              candidateId: candidate.id,
+              eventType: "CANDIDATE_STATUS_CHANGED",
+              metadata: {
+                fromStatus: candidate.status,
+                toStatus: status,
+                changedBy,
+                changedByRole: role,
+                ruleVersion: rule.version,
+                idempotencyKey: normalizedIdempotencyKey,
+              },
+            },
+          });
+          const updatedCandidate = await tx.candidate.findUnique({
+            where: { id: candidate.id },
+            select: { reference: true, status: true, updatedAt: true },
+          });
+          if (!updatedCandidate) {
+            throw new NotFoundException(
+              "Candidature introuvable après transition",
+            );
+          }
+          return {
+            ...updatedCandidate,
+            updatedAt: history.createdAt,
+            transitionId: history.id,
+            idempotent: false,
+          };
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      const prismaError = error as { code?: string };
+      if (prismaError.code === "P2034") {
+        throw new ConflictException(
+          "La candidature a été modifiée par une autre opération ; rechargez le dossier",
+        );
+      }
+      if (prismaError.code === "P2002" && normalizedIdempotencyKey) {
+        const replay = await this.findIdempotentReplay(
+          reference,
+          status,
+          normalizedIdempotencyKey,
+        );
+        if (replay) return replay;
+      }
+      throw error;
+    }
+  }
+
+  private async findIdempotentReplay(
+    reference: string,
+    status: CandidateStatus,
+    idempotencyKey: string,
+  ) {
+    const previous = await this.prisma.candidateStatusHistory.findUnique({
+      where: { idempotencyKey },
+    });
+    if (!previous) return null;
+
+    const candidate = await this.prisma.candidate.findUnique({
+      where: { id: previous.candidateId },
+      select: { reference: true },
+    });
+    if (
+      !candidate ||
+      candidate.reference !== reference ||
+      previous.toStatus !== status
+    ) {
+      throw new ConflictException(
+        "La clé d’idempotence est déjà utilisée pour une autre transition",
+      );
+    }
+    return {
+      reference: candidate.reference,
+      status: previous.toStatus,
+      updatedAt: previous.createdAt,
+      transitionId: previous.id,
+      idempotent: true,
+    };
   }
 
   createNote(reference: string, author: string, body: string) {

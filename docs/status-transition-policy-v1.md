@@ -72,6 +72,12 @@ requête avec la même clé, la même candidature et le même statut retourne le
 résultat initial sans créer un nouvel historique. La réutilisation de la clé
 pour une autre candidature ou un autre statut retourne `409 Conflict`.
 
+Une collision de concurrence PostgreSQL (`P2034`) est également exposée comme
+`409 Conflict` contrôlé. Une collision de clé unique d’idempotence (`P2002`)
+est relue après la transaction : si elle correspond à la même transition, le
+résultat déjà engagé est retourné comme idempotent ; sinon la requête est
+refusée.
+
 Les historiques existants reçoivent les valeurs techniques par défaut
 `changedByRole=LEGACY` et `ruleVersion=legacy.v1`. Aucune donnée historique n'est
 réécrite et aucun statut n'est converti silencieusement.

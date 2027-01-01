@@ -6,6 +6,7 @@ function makePrisma({
   status = "IN_REVIEW",
   existingHistory = null,
   updateCount = 1,
+  transactionError = null,
 } = {}) {
   const writes = [];
   let currentStatus = status;
@@ -62,6 +63,7 @@ function makePrisma({
     auditEvent: tx.auditEvent,
     $transaction: async (operation, options) => {
       assert.equal(options?.isolationLevel, "Serializable");
+      if (transactionError) throw transactionError;
       if (typeof operation === "function") return operation(tx);
       return Promise.all(operation);
     },
@@ -158,6 +160,47 @@ test("rejects a concurrent update when the candidate status changed", async () =
   assert.deepEqual(prisma.writes, [
     ["candidate.updateMany", { status: "SHORTLISTED" }],
   ]);
+});
+
+test("maps a PostgreSQL serialization failure to a conflict response", async () => {
+  const prisma = makePrisma({ transactionError: { code: "P2034" } });
+  const service = new AdminService(prisma);
+
+  await assert.rejects(
+    service.updateStatus(
+      "MC-2027-001",
+      "SHORTLISTED",
+      "reviewer",
+      "REVIEWER",
+      "Profil à approfondir",
+    ),
+    /modifiée.*autre opération|rechargez/i,
+  );
+});
+
+test("replays a committed idempotent transition after a unique-key race", async () => {
+  const prisma = makePrisma({
+    transactionError: { code: "P2002" },
+    existingHistory: {
+      id: "history-1",
+      candidateId: "candidate-1",
+      toStatus: "SHORTLISTED",
+      createdAt: new Date("2027-01-01T10:00:00.000Z"),
+    },
+  });
+  const service = new AdminService(prisma);
+
+  const result = await service.updateStatus(
+    "MC-2027-001",
+    "SHORTLISTED",
+    "reviewer",
+    "REVIEWER",
+    "Profil à approfondir",
+    "transition-001",
+  );
+
+  assert.equal(result.idempotent, true);
+  assert.equal(result.transitionId, "history-1");
 });
 
 test("returns the original result for a repeated idempotency key", async () => {
