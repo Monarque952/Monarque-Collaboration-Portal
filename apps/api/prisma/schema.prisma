@@ -57,6 +57,8 @@ model Candidate {
   statusHistory          CandidateStatusHistory[]
   messages               CandidateMessage[]
   assessmentInvitations  AssessmentInvitation[]
+  informationRequests    InformationRequest[]
+  informationResponses   InformationResponse[]
 }
 
 model CandidateDraft {
@@ -113,6 +115,9 @@ model CandidateFile {
   id          String    @id @default(cuid())
   candidateId String
   candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  informationRequestId String?
+  informationRequest   InformationRequest? @relation(fields: [informationRequestId], references: [id], onDelete: SetNull)
+  informationItemKey   String?
   driveFileId String?
   fileName    String
   mimeType    String
@@ -121,6 +126,8 @@ model CandidateFile {
   status      String    @default("PENDING")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([informationRequestId, informationItemKey])
 }
 
 model AuditEvent {
@@ -211,6 +218,94 @@ model CandidateMessage {
   deliveries        CommunicationDelivery[]
 
   @@index([candidateId, createdAt])
+}
+
+model InformationRequest {
+  id              String   @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  title           String
+  explanation     String
+  candidateMessage String
+  status          String   @default("OPEN")
+  dueAt           DateTime?
+  version         Int      @default(1)
+  createdBy       String
+  closedBy        String?
+  closedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  items           InformationRequestItem[]
+  revisions       InformationRequestRevision[]
+  responses       InformationResponse[]
+  reminders       InformationRequestReminder[]
+  files           CandidateFile[]
+
+  @@index([candidateId, status])
+  @@index([candidateId, dueAt])
+}
+
+model InformationRequestItem {
+  id                String   @id @default(cuid())
+  requestId         String
+  request           InformationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  key               String
+  label             String
+  description       String?
+  inputType         String
+  required          Boolean  @default(false)
+  acceptedMimeTypes String[]
+  maxSizeBytes      Int?
+  fileCategory      String?
+  sortOrder         Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@unique([requestId, key])
+  @@index([requestId, sortOrder])
+}
+
+model InformationRequestRevision {
+  id        String   @id @default(cuid())
+  requestId String
+  request   InformationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@unique([requestId, version])
+}
+
+model InformationResponse {
+  id          String   @id @default(cuid())
+  requestId   String
+  request    InformationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  revision    Int
+  status      String   @default("DRAFT")
+  payload     Json
+  submittedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([requestId, revision])
+  @@index([candidateId, status])
+}
+
+model InformationRequestReminder {
+  id           String   @id @default(cuid())
+  requestId    String
+  request      InformationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sentBy       String
+  recipient    String
+  message      String?
+  status       String   @default("PENDING")
+  errorMessage String?
+  sentAt       DateTime @default(now())
+  deliveredAt  DateTime?
+
+  @@index([requestId, sentAt])
 }
 
 model CommunicationDelivery {

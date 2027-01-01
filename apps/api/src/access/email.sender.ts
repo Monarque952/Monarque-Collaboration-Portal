@@ -41,6 +41,15 @@ export interface MessageEmail {
   body: string;
 }
 
+export interface InformationRequestEmail {
+  recipient: string;
+  candidateReference: string;
+  title: string;
+  candidateMessage: string;
+  dueAt?: Date | null;
+  reminderMessage?: string;
+}
+
 @Injectable()
 export class EmailSender {
   private transporter?: Transporter;
@@ -169,6 +178,34 @@ export class EmailSender {
       to: message.recipient,
       subject: message.subject,
       text: message.body,
+    });
+  }
+
+  async sendInformationRequest(
+    message: InformationRequestEmail,
+  ): Promise<void> {
+    const transporter = this.getTransporter();
+    const from = this.config.get<string>("SMTP_FROM");
+    if (!from)
+      throw new ServiceUnavailableException("SMTP_FROM is not configured");
+    const lines = [
+      `Référence : ${message.candidateReference}`,
+      "",
+      `Une information complémentaire est demandée : ${message.title}`,
+      "",
+      message.candidateMessage,
+      ...(message.reminderMessage ? ["", message.reminderMessage] : []),
+      ...(message.dueAt
+        ? ["", `Échéance : ${message.dueAt.toISOString()}`]
+        : []),
+      "",
+      "Connectez-vous à votre espace candidat pour répondre à cette demande.",
+    ];
+    await transporter.sendMail({
+      from,
+      to: message.recipient,
+      subject: `Action requise — ${message.title}`,
+      text: lines.join("\n"),
     });
   }
 

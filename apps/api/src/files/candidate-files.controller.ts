@@ -96,6 +96,8 @@ export class CandidateFilesController {
     @Param("reference") reference: string,
     @Req() request: RequestWithCandidate,
     @Body("category") category: string | undefined,
+    @Body("informationRequestId") informationRequestId: string | undefined,
+    @Body("informationItemKey") informationItemKey: string | undefined,
     @UploadedFile() file?: UploadedMemoryFile,
   ) {
     if (!file || !request.candidateId) {
@@ -110,6 +112,8 @@ export class CandidateFilesController {
       size: file.size,
       buffer: file.buffer,
       category,
+      informationRequestId,
+      informationItemKey,
     });
   }
 

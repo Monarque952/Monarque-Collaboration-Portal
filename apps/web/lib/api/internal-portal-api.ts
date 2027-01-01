@@ -26,6 +26,7 @@ import type {
   InternalDashboardKpis,
   InternalEvaluation,
   InternalIntegrationError,
+  InternalInformationRequest,
   InternalOperatorProfile,
   InternalStatusTransitionOption,
 } from "@/types/internal";
@@ -144,6 +145,8 @@ type BackendCandidate = {
   }[];
   assessmentInvitations?: BackendInvitation[];
 };
+
+type BackendInformationRequest = InternalInformationRequest;
 
 const BACKEND_STATUS: Record<ApplicationStatus, string> = {
   candidature_recue: "RECEIVED",
@@ -494,6 +497,7 @@ function mapDetail(candidate: BackendCandidate): InternalApplicationDetail {
         metadata: event.metadata,
       }),
     ),
+    informationRequests: [],
     privacyRequest: candidate.deletionRequestedAt
       ? {
           type: "suppression",
@@ -565,11 +569,73 @@ export async function fetchInternalApplications(
 export async function fetchInternalApplicationDetail(
   reference: string,
 ): Promise<InternalApplicationDetail> {
-  return mapDetail(
-    await request<BackendCandidate>(
+  const [candidate, informationRequests] = await Promise.all([
+    request<BackendCandidate>(
       `admin/candidates/${encodeURIComponent(reference)}`,
     ),
+    fetchInternalInformationRequests(reference),
+  ]);
+  return { ...mapDetail(candidate), informationRequests };
+}
+
+export async function fetchInternalInformationRequests(
+  reference: string,
+): Promise<InternalInformationRequest[]> {
+  return request<BackendInformationRequest[]>(
+    `admin/candidates/${encodeURIComponent(reference)}/information-requests`,
   );
+}
+
+export type CreateInternalInformationRequestInput = {
+  title: string;
+  explanation: string;
+  candidateMessage: string;
+  dueAt?: string;
+  items: Array<{
+    key: string;
+    label: string;
+    description?: string;
+    inputType: InternalInformationRequest["items"][number]["inputType"];
+    required?: boolean;
+    acceptedMimeTypes?: string[];
+    maxSizeBytes?: number;
+    fileCategory?: string;
+  }>;
+};
+
+export async function createInternalInformationRequest(
+  reference: string,
+  payload: CreateInternalInformationRequestInput,
+): Promise<InternalInformationRequest[]> {
+  await request(
+    `admin/candidates/${encodeURIComponent(reference)}/information-requests`,
+    { method: "POST", body: JSON.stringify(payload) },
+  );
+  return fetchInternalInformationRequests(reference);
+}
+
+export async function remindInternalInformationRequest(
+  reference: string,
+  requestId: string,
+  message?: string,
+): Promise<InternalInformationRequest[]> {
+  await request(
+    `admin/candidates/${encodeURIComponent(reference)}/information-requests/${encodeURIComponent(requestId)}/reminders`,
+    { method: "POST", body: JSON.stringify({ message }) },
+  );
+  return fetchInternalInformationRequests(reference);
+}
+
+export async function closeInternalInformationRequest(
+  reference: string,
+  requestId: string,
+  reason: string,
+): Promise<InternalInformationRequest[]> {
+  await request(
+    `admin/candidates/${encodeURIComponent(reference)}/information-requests/${encodeURIComponent(requestId)}/close`,
+    { method: "PATCH", body: JSON.stringify({ reason }) },
+  );
+  return fetchInternalInformationRequests(reference);
 }
 
 export async function fetchInternalStatusOptions(reference: string): Promise<{

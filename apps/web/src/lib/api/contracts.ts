@@ -29,6 +29,44 @@ export type CandidateFileCategory =
   | "SUPPORT_DEPLOYMENT"
   | "OTHER";
 
+export type InformationRequestInputType = "TEXT" | "LONG_TEXT" | "FILE" | "URL";
+
+export interface InformationRequestItem {
+  key: string;
+  label: string;
+  description?: string | null;
+  inputType: InformationRequestInputType;
+  required: boolean;
+  acceptedMimeTypes: string[];
+  maxSizeBytes?: number | null;
+  fileCategory?: CandidateFileCategory | string | null;
+  sortOrder: number;
+}
+
+export interface InformationResponse {
+  id: string;
+  revision: number;
+  status: "DRAFT" | "SUBMITTED";
+  answers: Record<string, unknown>;
+  fileIds: Record<string, string[]>;
+  submittedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface InformationRequest {
+  id: string;
+  title: string;
+  explanation: string;
+  candidateMessage: string;
+  status: "OPEN" | "RESPONDED" | "CLOSED" | "EXPIRED";
+  dueAt?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  items: InformationRequestItem[];
+  response: InformationResponse | null;
+}
+
 export interface ConsentInput {
   kind: string;
   version: string;

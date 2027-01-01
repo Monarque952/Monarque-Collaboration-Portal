@@ -252,6 +252,65 @@ retournés au navigateur.
 - `PATCH /admin/assessments/invitations/:invitationId/status` : met à jour le
   cycle de revue d'une invitation d'évaluation.
 
+### Demandes d’informations complémentaires — P2
+
+Les demandes complémentaires sont des actions privées rattachées à une
+candidature. Elles ne créent pas de compte candidat et ne publient aucune note
+interne. Chaque demande conserve son contexte, ses éléments attendus et une
+révision initiale immuable. La réponse candidat possède un seul brouillon
+modifiable ; une réponse soumise devient immuable et fait passer la demande à
+`RESPONDED`. Les statuts `OPEN`, `RESPONDED`, `CLOSED` et `EXPIRED` sont
+calculés et contrôlés côté serveur.
+
+- `POST /admin/candidates/:reference/information-requests` : crée une demande.
+- `GET /admin/candidates/:reference/information-requests` : liste les demandes,
+  réponses et relances visibles par l’opérateur.
+- `GET /admin/candidates/:reference/information-requests/:requestId` : détail
+  privé d’une demande.
+- `POST /admin/candidates/:reference/information-requests/:requestId/reminders`
+  : tente une relance SMTP et journalise toujours `PENDING`, `SENT` ou `FAILED`.
+- `PATCH /admin/candidates/:reference/information-requests/:requestId/close`
+  : clôture la demande avec un motif obligatoire.
+
+Corps de création minimal :
+
+```json
+{
+  "title": "Préciser une expérience récente",
+  "explanation": "Information nécessaire à l’instruction du dossier.",
+  "candidateMessage": "Merci de compléter cette précision depuis votre espace candidat.",
+  "dueAt": "2027-01-15T18:00:00.000Z",
+  "items": [
+    {
+      "key": "experience_recent",
+      "label": "Décrivez votre expérience la plus pertinente",
+      "inputType": "LONG_TEXT",
+      "required": true
+    }
+  ]
+}
+```
+
+Les types d’éléments autorisés sont `TEXT`, `LONG_TEXT`, `URL` et `FILE`.
+Pour un fichier, le candidat doit d’abord téléverser un fichier ciblé via
+`POST /candidates/:reference/files` avec les champs multipart
+`informationRequestId` et `informationItemKey`. Le serveur vérifie alors la
+catégorie, le type MIME, la taille, l’association au candidat et l’état de la
+demande avant de rendre l’identifiant utilisable dans la réponse.
+
+- `GET /candidates/:reference/information-requests` : liste les demandes du
+  candidat authentifié, sans notes internes ni journaux SMTP.
+- `GET /candidates/:reference/information-requests/:requestId` : détail candidat.
+- `PUT /candidates/:reference/information-requests/:requestId/response` : crée
+  ou met à jour le brouillon.
+- `POST /candidates/:reference/information-requests/:requestId/response/submit`
+  : valide les champs obligatoires et soumet définitivement la réponse.
+
+Une demande expirée, clôturée ou déjà répondue ne peut plus être modifiée. Une
+double soumission retourne `409 Conflict`. Les validations serveur restent
+autoritaires même si le formulaire web effectue une pré-validation pour guider
+le candidat.
+
 Les routes d'exploitation exigent également un token d'administration :
 
 - `GET /admin/operations/failed-uploads` : inventorie les téléversements Drive

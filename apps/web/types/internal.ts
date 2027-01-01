@@ -38,7 +38,55 @@ export type InternalNavSection =
   | "operations";
 
 export type InternalDetailTab =
-  "apercu" | "pieces" | "evaluations" | "messages" | "notes";
+  "apercu" | "pieces" | "evaluations" | "messages" | "notes" | "informations";
+
+export type InternalInformationInputType =
+  "TEXT" | "LONG_TEXT" | "FILE" | "URL";
+
+export interface InternalInformationItem {
+  key: string;
+  label: string;
+  description?: string | null;
+  inputType: InternalInformationInputType;
+  required: boolean;
+  acceptedMimeTypes: string[];
+  maxSizeBytes?: number | null;
+  fileCategory?: string | null;
+  sortOrder: number;
+}
+
+export interface InternalInformationResponse {
+  id: string;
+  revision: number;
+  status: "DRAFT" | "SUBMITTED";
+  answers: Record<string, unknown>;
+  fileIds: Record<string, string[]>;
+  submittedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface InternalInformationRequest {
+  id: string;
+  title: string;
+  explanation: string;
+  candidateMessage: string;
+  status: "OPEN" | "RESPONDED" | "CLOSED" | "EXPIRED";
+  dueAt?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  items: InternalInformationItem[];
+  response: InternalInformationResponse | null;
+  responses?: InternalInformationResponse[];
+  reminders?: Array<{
+    id: string;
+    status: string;
+    message?: string | null;
+    sentAt: string;
+    deliveredAt?: string | null;
+    errorMessage?: string | null;
+  }>;
+}
 
 export interface InternalOperatorProfile {
   fullName: string;
@@ -209,6 +257,7 @@ export interface InternalApplicationDetail extends InternalApplicationSummary {
   nonSalaryAcknowledged: boolean;
   consents: InternalConsent[];
   auditEvents: InternalAuditEvent[];
+  informationRequests: InternalInformationRequest[];
   nextAction: InternalNextAction;
   privacyRequest?: {
     type: "retrait" | "suppression";
