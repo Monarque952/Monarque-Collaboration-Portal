@@ -52,6 +52,8 @@ import {
 import {
   IS_INTERNAL_MOCK_MODE,
   addInternalPrivateNote,
+  closeInternalInformationRequest,
+  createInternalInformationRequest,
   createInternalEvaluation,
   addInternalEvaluationObservation,
   cleanExpiredAccessRecords,
@@ -64,6 +66,7 @@ import {
   fetchInternalSession,
   fetchInternalStatusOptions,
   logoutInternal,
+  remindInternalInformationRequest,
   resetInternalDemoState,
   sendInternalOfficialMessage,
   updateInternalApplicationStatus,
@@ -466,6 +469,63 @@ export function InternalPortalApp() {
       summary,
     });
     await refreshAfterMutation(updated);
+  }
+
+  async function handleCreateInformationRequest(payload: {
+    title: string;
+    explanation: string;
+    candidateMessage: string;
+    dueAt?: string;
+    items: Array<{
+      key: string;
+      label: string;
+      inputType: "TEXT" | "LONG_TEXT" | "FILE" | "URL";
+      required?: boolean;
+      acceptedMimeTypes?: string[];
+      fileCategory?: string;
+    }>;
+  }) {
+    if (!selectedDetail) return;
+    await createInternalInformationRequest(selectedDetail.reference, payload);
+    const updated = await fetchInternalApplicationDetail(
+      selectedDetail.reference,
+    );
+    setSelectedDetail(updated);
+    setAllDetails((current) =>
+      current.map((detail) => (detail.id === updated.id ? updated : detail)),
+    );
+  }
+
+  async function handleRemindInformationRequest(
+    requestId: string,
+    message?: string,
+  ) {
+    if (!selectedDetail) return;
+    await remindInternalInformationRequest(
+      selectedDetail.reference,
+      requestId,
+      message,
+    );
+    const updated = await fetchInternalApplicationDetail(
+      selectedDetail.reference,
+    );
+    setSelectedDetail(updated);
+  }
+
+  async function handleCloseInformationRequest(
+    requestId: string,
+    reason: string,
+  ) {
+    if (!selectedDetail) return;
+    await closeInternalInformationRequest(
+      selectedDetail.reference,
+      requestId,
+      reason,
+    );
+    const updated = await fetchInternalApplicationDetail(
+      selectedDetail.reference,
+    );
+    setSelectedDetail(updated);
   }
 
   async function handleUpdateEvaluationStatus(
@@ -1314,6 +1374,9 @@ export function InternalPortalApp() {
                 onCreateEvaluation={handleCreateEvaluation}
                 onUpdateEvaluationStatus={handleUpdateEvaluationStatus}
                 onAddEvaluationObservation={handleAddEvaluationObservation}
+                onCreateInformationRequest={handleCreateInformationRequest}
+                onRemindInformationRequest={handleRemindInformationRequest}
+                onCloseInformationRequest={handleCloseInformationRequest}
                 canApplyFinalDecision={operator?.role === "DECISION_MAKER"}
               />
             </aside>
@@ -1348,6 +1411,9 @@ export function InternalPortalApp() {
               onCreateEvaluation={handleCreateEvaluation}
               onUpdateEvaluationStatus={handleUpdateEvaluationStatus}
               onAddEvaluationObservation={handleAddEvaluationObservation}
+              onCreateInformationRequest={handleCreateInformationRequest}
+              onRemindInformationRequest={handleRemindInformationRequest}
+              onCloseInformationRequest={handleCloseInformationRequest}
               canApplyFinalDecision={operator?.role === "DECISION_MAKER"}
             />
           </div>

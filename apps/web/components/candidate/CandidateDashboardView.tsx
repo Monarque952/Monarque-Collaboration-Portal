@@ -17,6 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
+import { CandidateInformationRequests } from "@/components/candidate/CandidateInformationRequests";
 import { Button } from "@/components/ui/Button";
 import {
   CheckboxField,
@@ -44,6 +45,7 @@ import {
   CandidateDossier,
   CandidateEditableProfile,
   CandidateEvaluation,
+  CandidateInformationRequest,
   CandidateOfficialMessage,
 } from "@/types/candidate";
 import { CollaborationMode } from "@/types/portal";
@@ -61,6 +63,26 @@ export interface CandidateDashboardViewProps {
     reason: string,
   ) => Promise<void>;
   onRevokeContactConsent: () => Promise<void>;
+  onSaveInformationDraft: (
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) => Promise<void>;
+  onSubmitInformationResponse: (
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) => Promise<void>;
+  onUploadInformationFile: (
+    requestId: string,
+    itemKey: string,
+    file: File,
+    category: import("@/src/lib/api/contracts").CandidateFileCategory,
+  ) => Promise<CandidateInformationRequest[]>;
 }
 
 const evaluationStatusMeta: Record<
@@ -80,6 +102,9 @@ export function CandidateDashboardView({
   onSubmitEvaluation,
   onPrivacyRequest,
   onRevokeContactConsent,
+  onSaveInformationDraft,
+  onSubmitInformationResponse,
+  onUploadInformationFile,
 }: CandidateDashboardViewProps) {
   const [feedback, setFeedback] = useState<{
     variant: "success" | "error" | "info";
@@ -423,6 +448,13 @@ export function CandidateDashboardView({
               </div>
             </div>
           </section>
+
+          <CandidateInformationRequests
+            requests={dossier.informationRequests}
+            onSaveDraft={onSaveInformationDraft}
+            onSubmit={onSubmitInformationResponse}
+            onUploadFile={onUploadInformationFile}
+          />
 
           {/* Rangée 2 : Messages officiels + Évaluation à réaliser */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

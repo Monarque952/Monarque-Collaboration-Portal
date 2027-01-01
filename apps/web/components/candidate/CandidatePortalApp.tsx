@@ -23,8 +23,11 @@ import {
   requestCandidateAccessCode,
   revokeCandidateContactConsent,
   resetCandidateDemoState,
+  saveCandidateInformationDraft,
+  submitCandidateInformationResponse,
   submitCandidateEvaluation,
   submitCandidatePrivacyRequest,
+  uploadCandidateInformationFile,
   updateCandidateProfile,
   verifyCandidateAccessCode,
 } from "@/lib/api/candidate-portal-api";
@@ -143,6 +146,42 @@ export function CandidatePortalApp() {
   async function handleRevokeContactConsent() {
     const updated = await revokeCandidateContactConsent();
     setDossier(updated);
+  }
+
+  async function handleSaveInformationDraft(
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) {
+    setDossier(await saveCandidateInformationDraft(requestId, payload));
+  }
+
+  async function handleSubmitInformationResponse(
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) {
+    setDossier(await submitCandidateInformationResponse(requestId, payload));
+  }
+
+  async function handleUploadInformationFile(
+    requestId: string,
+    itemKey: string,
+    file: File,
+    category: import("@/src/lib/api/contracts").CandidateFileCategory,
+  ) {
+    const updated = await uploadCandidateInformationFile(
+      requestId,
+      itemKey,
+      file,
+      category,
+    );
+    setDossier(updated);
+    return updated.informationRequests;
   }
 
   async function handleLogout() {
@@ -284,6 +323,9 @@ export function CandidatePortalApp() {
         onSubmitEvaluation={handleSubmitEvaluation}
         onPrivacyRequest={handlePrivacyRequest}
         onRevokeContactConsent={handleRevokeContactConsent}
+        onSaveInformationDraft={handleSaveInformationDraft}
+        onSubmitInformationResponse={handleSubmitInformationResponse}
+        onUploadInformationFile={handleUploadInformationFile}
       />
     );
   }

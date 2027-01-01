@@ -9,6 +9,8 @@ import type {
   CandidateProfile,
   CandidateStatusResponse,
   CreateCandidateInput,
+  InformationRequest,
+  InformationResponse,
   OfficialMessage,
 } from "./contracts";
 import { apiFetch, apiFetchBlob } from "./http";
@@ -87,10 +89,15 @@ export const collaborationApi = {
     reference: string,
     file: File,
     category: CandidateFileCategory,
+    context?: { informationRequestId: string; informationItemKey: string },
   ) => {
     const body = new FormData();
     body.append("file", file);
     body.append("category", category);
+    if (context) {
+      body.append("informationRequestId", context.informationRequestId);
+      body.append("informationItemKey", context.informationItemKey);
+    }
     return apiFetch<CandidateFile>(
       `candidates/${encodeURIComponent(reference)}/files`,
       { method: "POST", body },
@@ -111,6 +118,42 @@ export const collaborationApi = {
     apiFetch<{ deleted: true }>(
       `candidates/${encodeURIComponent(reference)}/files/${encodeURIComponent(fileId)}`,
       { method: "DELETE" },
+    ),
+
+  listInformationRequests: (reference: string) =>
+    apiFetch<InformationRequest[]>(
+      `candidates/${encodeURIComponent(reference)}/information-requests`,
+    ),
+
+  getInformationRequest: (reference: string, requestId: string) =>
+    apiFetch<InformationRequest>(
+      `candidates/${encodeURIComponent(reference)}/information-requests/${encodeURIComponent(requestId)}`,
+    ),
+
+  saveInformationResponse: (
+    reference: string,
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) =>
+    apiFetch<InformationResponse>(
+      `candidates/${encodeURIComponent(reference)}/information-requests/${encodeURIComponent(requestId)}/response`,
+      { method: "PUT", body: JSON.stringify(payload) },
+    ),
+
+  submitInformationResponse: (
+    reference: string,
+    requestId: string,
+    payload: {
+      answers: Record<string, unknown>;
+      fileIds?: Record<string, string[]>;
+    },
+  ) =>
+    apiFetch<InformationResponse>(
+      `candidates/${encodeURIComponent(reference)}/information-requests/${encodeURIComponent(requestId)}/response/submit`,
+      { method: "POST", body: JSON.stringify(payload) },
     ),
 
   listMessages: (reference: string) =>

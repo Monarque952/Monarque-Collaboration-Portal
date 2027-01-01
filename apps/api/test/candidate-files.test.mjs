@@ -184,3 +184,91 @@ test("file upload rejects content that does not match its declared MIME type", a
     /contenu du fichier/i,
   );
 });
+
+test("targeted upload requires and persists the request item context", async () => {
+  const prisma = createPrisma();
+  prisma.informationRequest = {
+    findFirst: async () => ({
+      id: "request-1",
+      candidateId: "candidate-1",
+      status: "OPEN",
+      dueAt: null,
+      items: [
+        {
+          key: "resume",
+          inputType: "FILE",
+          fileCategory: "CV",
+          acceptedMimeTypes: ["application/pdf"],
+          maxSizeBytes: 1024,
+        },
+      ],
+    }),
+  };
+  const service = new CandidateFilesService(prisma, {
+    uploadCandidateFile: async () => ({
+      driveFileId: "drive-file-1",
+      fileName: "resume.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 42,
+    }),
+  });
+
+  const result = await service.upload({
+    candidateId: "candidate-1",
+    reference: "MC-2026-TEST",
+    originalname: "resume.pdf",
+    mimetype: "application/pdf",
+    size: 42,
+    buffer: Buffer.from("%PDF-test"),
+    category: "CV",
+    informationRequestId: "request-1",
+    informationItemKey: "resume",
+  });
+
+  assert.equal(result.id, "file-1");
+  assert.equal(prisma.records[0].informationRequestId, "request-1");
+  assert.equal(prisma.records[0].informationItemKey, "resume");
+});
+
+test("targeted upload rejects a file category that does not match the requested item", async () => {
+  const prisma = createPrisma();
+  prisma.informationRequest = {
+    findFirst: async () => ({
+      id: "request-1",
+      candidateId: "candidate-1",
+      status: "OPEN",
+      dueAt: null,
+      items: [
+        {
+          key: "resume",
+          inputType: "FILE",
+          fileCategory: "CV",
+          acceptedMimeTypes: [],
+        },
+      ],
+    }),
+  };
+  const service = new CandidateFilesService(prisma, {
+    uploadCandidateFile: async () => ({
+      driveFileId: "drive-file-1",
+      fileName: "resume.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 42,
+    }),
+  });
+
+  await assert.rejects(
+    service.upload({
+      candidateId: "candidate-1",
+      reference: "MC-2026-TEST",
+      originalname: "resume.pdf",
+      mimetype: "application/pdf",
+      size: 42,
+      buffer: Buffer.from("%PDF-test"),
+      category: "PORTFOLIO",
+      informationRequestId: "request-1",
+      informationItemKey: "resume",
+    }),
+    /catégorie du fichier/i,
+  );
+});

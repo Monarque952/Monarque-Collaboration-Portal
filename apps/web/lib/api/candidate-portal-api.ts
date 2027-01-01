@@ -9,12 +9,14 @@ import type {
   CandidateDossier,
   CandidateEditableProfile,
   CandidateEvaluation,
+  CandidateInformationRequest,
 } from "@/types/candidate";
 import type {
   ApplicantProfileType,
   CandidateFile,
   CandidateProfile,
   CandidateStatus,
+  InformationRequest,
 } from "@/src/lib/api/contracts";
 import type {
   ApplicationStatus,
@@ -253,6 +255,24 @@ function mapEvaluation(
   };
 }
 
+function mapInformationRequest(
+  request: InformationRequest,
+): CandidateInformationRequest {
+  return {
+    id: request.id,
+    title: request.title,
+    explanation: request.explanation,
+    candidateMessage: request.candidateMessage,
+    status: request.status,
+    dueAt: request.dueAt,
+    version: request.version,
+    createdAt: request.createdAt,
+    updatedAt: request.updatedAt,
+    items: request.items,
+    response: request.response,
+  };
+}
+
 async function fetchProfile(reference: string): Promise<CandidateProfile> {
   try {
     return await collaborationApi.getMyProfile(reference);
@@ -265,17 +285,22 @@ async function buildDossier(
   reference: string,
   profile: CandidateProfile,
 ): Promise<CandidateDossier> {
-  const [messagesResult, filesResult, assessmentsResult] =
+  const [messagesResult, filesResult, assessmentsResult, requestsResult] =
     await Promise.allSettled([
       collaborationApi.listMessages(reference),
       collaborationApi.listFiles(reference),
       collaborationApi.listAssessments(reference),
+      collaborationApi.listInformationRequests(reference),
     ]);
   const messages =
     messagesResult.status === "fulfilled" ? messagesResult.value : [];
   const files = filesResult.status === "fulfilled" ? filesResult.value : [];
   const assessments =
     assessmentsResult.status === "fulfilled" ? assessmentsResult.value : [];
+  const informationRequests =
+    requestsResult.status === "fulfilled"
+      ? requestsResult.value.map(mapInformationRequest)
+      : [];
   const status = STATUS_MAP[profile.status] ?? "candidature_recue";
   const meta = STATUS_META[status];
   const fullName =
@@ -355,6 +380,7 @@ async function buildDossier(
     })),
     attachments: files.map((file) => mapAttachment(file, profile.reference)),
     evaluations: assessments.map(mapEvaluation),
+    informationRequests,
     consents: (profile.consents ?? []).map((consent): CandidateConsent => ({
       kind: consent.kind,
       version: consent.version,
@@ -469,6 +495,70 @@ export async function submitCandidateEvaluation(
     });
     const next = await fetchCandidateDossier(reference);
     if (!next) throw new Error("Dossier introuvable après transmission");
+    return next;
+  } catch (error) {
+    throw toCandidateError(error);
+  }
+}
+
+export async function saveCandidateInformationDraft(
+  requestId: string,
+  payload: {
+    answers: Record<string, unknown>;
+    fileIds?: Record<string, string[]>;
+  },
+): Promise<CandidateDossier> {
+  const reference = await ensureActiveReference();
+  try {
+    await collaborationApi.saveInformationResponse(
+      reference,
+      requestId,
+      payload,
+    );
+    const next = await fetchCandidateDossier(reference);
+    if (!next) throw new Error("Dossier introuvable après enregistrement");
+    return next;
+  } catch (error) {
+    throw toCandidateError(error);
+  }
+}
+
+export async function submitCandidateInformationResponse(
+  requestId: string,
+  payload: {
+    answers: Record<string, unknown>;
+    fileIds?: Record<string, string[]>;
+  },
+): Promise<CandidateDossier> {
+  const reference = await ensureActiveReference();
+  try {
+    await collaborationApi.submitInformationResponse(
+      reference,
+      requestId,
+      payload,
+    );
+    const next = await fetchCandidateDossier(reference);
+    if (!next) throw new Error("Dossier introuvable après transmission");
+    return next;
+  } catch (error) {
+    throw toCandidateError(error);
+  }
+}
+
+export async function uploadCandidateInformationFile(
+  requestId: string,
+  itemKey: string,
+  file: File,
+  category: CandidateFile["category"],
+): Promise<CandidateDossier> {
+  const reference = await ensureActiveReference();
+  try {
+    await collaborationApi.uploadFile(reference, file, category, {
+      informationRequestId: requestId,
+      informationItemKey: itemKey,
+    });
+    const next = await fetchCandidateDossier(reference);
+    if (!next) throw new Error("Dossier introuvable après ajout du fichier");
     return next;
   } catch (error) {
     throw toCandidateError(error);

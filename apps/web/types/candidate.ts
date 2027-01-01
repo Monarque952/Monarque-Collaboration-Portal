@@ -8,6 +8,45 @@ import {
   TrackingTimelineStep,
 } from "@/types/portal";
 
+export type CandidateInformationInputType =
+  "TEXT" | "LONG_TEXT" | "FILE" | "URL";
+
+export interface CandidateInformationItem {
+  key: string;
+  label: string;
+  description?: string | null;
+  inputType: CandidateInformationInputType;
+  required: boolean;
+  acceptedMimeTypes: string[];
+  maxSizeBytes?: number | null;
+  fileCategory?: string | null;
+  sortOrder: number;
+}
+
+export interface CandidateInformationResponse {
+  id: string;
+  revision: number;
+  status: "DRAFT" | "SUBMITTED";
+  answers: Record<string, unknown>;
+  fileIds: Record<string, string[]>;
+  submittedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CandidateInformationRequest {
+  id: string;
+  title: string;
+  explanation: string;
+  candidateMessage: string;
+  status: "OPEN" | "RESPONDED" | "CLOSED" | "EXPIRED";
+  dueAt?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  items: CandidateInformationItem[];
+  response: CandidateInformationResponse | null;
+}
+
 /**
  * Contrats strictement réservés à l'espace candidat privé (/espace-candidat).
  *
@@ -139,6 +178,7 @@ export interface CandidateDossier {
   evaluations: CandidateEvaluation[];
   consents: CandidateConsent[];
   pendingPrivacyRequest: CandidatePrivacyRequest | null;
+  informationRequests: CandidateInformationRequest[];
 }
 
 export type CandidatePreviewState =

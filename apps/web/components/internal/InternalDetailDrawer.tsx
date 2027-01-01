@@ -41,6 +41,7 @@ import {
   InternalApplicationDetail,
   InternalDetailTab,
   InternalEvaluation,
+  InternalInformationRequest,
   InternalStatusTransitionOption,
 } from "@/types/internal";
 import { ApplicationStatus } from "@/types/portal";
@@ -74,6 +75,28 @@ export interface InternalDetailDrawerProps {
     notes: string,
     score?: number,
   ) => Promise<void>;
+  onCreateInformationRequest: (payload: {
+    title: string;
+    explanation: string;
+    candidateMessage: string;
+    dueAt?: string;
+    items: Array<{
+      key: string;
+      label: string;
+      inputType: "TEXT" | "LONG_TEXT" | "FILE" | "URL";
+      required?: boolean;
+      acceptedMimeTypes?: string[];
+      fileCategory?: string;
+    }>;
+  }) => Promise<void>;
+  onRemindInformationRequest: (
+    requestId: string,
+    message?: string,
+  ) => Promise<void>;
+  onCloseInformationRequest: (
+    requestId: string,
+    reason: string,
+  ) => Promise<void>;
   canApplyFinalDecision: boolean;
 }
 
@@ -83,6 +106,7 @@ const TABS: { id: InternalDetailTab; label: string }[] = [
   { id: "evaluations", label: "Évaluations" },
   { id: "messages", label: "Messages officiels" },
   { id: "notes", label: "Notes privées" },
+  { id: "informations", label: "Informations" },
 ];
 
 const evalStatusLabel: Record<InternalEvaluation["status"], string> = {
@@ -106,6 +130,9 @@ export function InternalDetailDrawer({
   onCreateEvaluation,
   onUpdateEvaluationStatus,
   onAddEvaluationObservation,
+  onCreateInformationRequest,
+  onRemindInformationRequest,
+  onCloseInformationRequest,
   canApplyFinalDecision,
 }: InternalDetailDrawerProps) {
   const [statusChoice, setStatusChoice] = useState<ApplicationStatus | "">("");
@@ -127,6 +154,17 @@ export function InternalDetailDrawer({
   const [observationNotes, setObservationNotes] = useState("");
   const [observationScore, setObservationScore] = useState("");
   const [isAddingObservation, setIsAddingObservation] = useState(false);
+
+  const [infoTitle, setInfoTitle] = useState("");
+  const [infoExplanation, setInfoExplanation] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
+  const [infoItemKey, setInfoItemKey] = useState("precision");
+  const [infoItemLabel, setInfoItemLabel] = useState("");
+  const [infoItemType, setInfoItemType] = useState<
+    "TEXT" | "LONG_TEXT" | "FILE" | "URL"
+  >("TEXT");
+  const [infoItemRequired, setInfoItemRequired] = useState(true);
+  const [isCreatingInfo, setIsCreatingInfo] = useState(false);
 
   const [actionFeedback, setActionFeedback] = useState<{
     variant: "success" | "error";
@@ -323,6 +361,105 @@ export function InternalDetailDrawer({
       });
     } finally {
       setIsAddingObservation(false);
+    }
+  }
+
+  async function handleInformationRequestSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (
+      !infoTitle.trim() ||
+      !infoExplanation.trim() ||
+      !infoMessage.trim() ||
+      !infoItemLabel.trim()
+    ) {
+      setActionFeedback({
+        variant: "error",
+        message:
+          "Renseignez le titre, le contexte, le message candidat et le premier élément demandé.",
+      });
+      return;
+    }
+    setIsCreatingInfo(true);
+    setActionFeedback(null);
+    try {
+      await onCreateInformationRequest({
+        title: infoTitle.trim(),
+        explanation: infoExplanation.trim(),
+        candidateMessage: infoMessage.trim(),
+        items: [
+          {
+            key:
+              infoItemKey
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9_]+/g, "_") || "precision",
+            label: infoItemLabel.trim(),
+            inputType: infoItemType,
+            required: infoItemRequired,
+            acceptedMimeTypes:
+              infoItemType === "FILE"
+                ? [
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                  ]
+                : [],
+            fileCategory: infoItemType === "FILE" ? "OTHER" : undefined,
+          },
+        ],
+      });
+      setInfoTitle("");
+      setInfoExplanation("");
+      setInfoMessage("");
+      setInfoItemLabel("");
+      setActionFeedback({
+        variant: "success",
+        message:
+          "La demande d’informations a été créée et sera disponible dans l’espace candidat.",
+      });
+    } catch (err) {
+      const apiErr = err as InternalApiError;
+      setActionFeedback({
+        variant: "error",
+        message: apiErr?.message ?? "Impossible de créer la demande.",
+      });
+    } finally {
+      setIsCreatingInfo(false);
+    }
+  }
+
+  async function handleRemindInformation(request: InternalInformationRequest) {
+    try {
+      await onRemindInformationRequest(request.id);
+      setActionFeedback({
+        variant: "success",
+        message: "La relance a été envoyée et journalisée.",
+      });
+    } catch (err) {
+      const apiErr = err as InternalApiError;
+      setActionFeedback({
+        variant: "error",
+        message: apiErr?.message ?? "La relance n’a pas pu être envoyée.",
+      });
+    }
+  }
+
+  async function handleCloseInformation(request: InternalInformationRequest) {
+    const reason = globalThis
+      .prompt("Motif de clôture", "Demande clôturée depuis l’espace interne.")
+      ?.trim();
+    if (!reason) return;
+    try {
+      await onCloseInformationRequest(request.id, reason);
+      setActionFeedback({
+        variant: "success",
+        message: "La demande a été clôturée.",
+      });
+    } catch (err) {
+      const apiErr = err as InternalApiError;
+      setActionFeedback({
+        variant: "error",
+        message: apiErr?.message ?? "Impossible de clôturer la demande.",
+      });
     }
   }
 
@@ -1159,6 +1296,171 @@ export function InternalDetailDrawer({
                         Détail technique : {msg.deliveryError}
                       </p>
                     ) : null}
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "informations" && (
+          <div className="space-y-5">
+            <div className="rounded-[20px] bg-[#E8EFEA] p-4">
+              <h3 className="text-base font-medium text-[#10241C]">
+                Demander une information complémentaire
+              </h3>
+              <p className="mt-1 text-xs text-[#555F5A]">
+                La demande est versionnée, auditée et exposée uniquement dans
+                l’espace sécurisé du candidat.
+              </p>
+            </div>
+            <form
+              onSubmit={handleInformationRequestSubmit}
+              className="rounded-[20px] border border-[#E2E5E1] bg-white p-4 space-y-3"
+            >
+              <TextField
+                id="information-request-title"
+                label="Titre de la demande"
+                required
+                value={infoTitle}
+                onChange={(event) => setInfoTitle(event.target.value)}
+                placeholder="Ex. Préciser votre expérience récente"
+              />
+              <TextAreaField
+                id="information-request-explanation"
+                label="Contexte pour l’équipe"
+                required
+                rows={2}
+                value={infoExplanation}
+                onChange={(event) => setInfoExplanation(event.target.value)}
+                placeholder="Ce que l’équipe doit vérifier…"
+              />
+              <TextAreaField
+                id="information-request-message"
+                label="Message visible par le candidat"
+                required
+                rows={2}
+                value={infoMessage}
+                onChange={(event) => setInfoMessage(event.target.value)}
+                placeholder="Bonjour, merci de nous préciser…"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <TextField
+                  id="information-item-key"
+                  label="Clé technique"
+                  required
+                  value={infoItemKey}
+                  onChange={(event) => setInfoItemKey(event.target.value)}
+                  helperText="Ex. experience_recent"
+                />
+                <TextField
+                  id="information-item-label"
+                  label="Élément demandé"
+                  required
+                  value={infoItemLabel}
+                  onChange={(event) => setInfoItemLabel(event.target.value)}
+                  placeholder="Décrivez l’élément attendu"
+                />
+              </div>
+              <SelectField
+                id="information-item-type"
+                label="Type de réponse"
+                value={infoItemType}
+                onChange={(event) =>
+                  setInfoItemType(event.target.value as typeof infoItemType)
+                }
+                options={[
+                  { value: "TEXT", label: "Réponse courte" },
+                  { value: "LONG_TEXT", label: "Réponse détaillée" },
+                  { value: "URL", label: "Lien" },
+                  { value: "FILE", label: "Fichier" },
+                ]}
+              />
+              <CheckboxField
+                id="information-item-required"
+                label="Élément obligatoire"
+                checked={infoItemRequired}
+                onChange={setInfoItemRequired}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                loading={isCreatingInfo}
+                leftIcon={<Send className="h-3.5 w-3.5" />}
+              >
+                Créer la demande
+              </Button>
+            </form>
+            <div className="space-y-3">
+              {(detail.informationRequests ?? []).length === 0 ? (
+                <p className="text-xs text-[#555F5A]">
+                  Aucune demande complémentaire pour ce dossier.
+                </p>
+              ) : (
+                (detail.informationRequests ?? []).map((request) => (
+                  <article
+                    key={request.id}
+                    className="rounded-[20px] border border-[#E2E5E1] bg-white p-4 space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-medium text-[#10241C]">
+                            {request.title}
+                          </h4>
+                          <span className="rounded-full bg-[#E8EFEA] px-2 py-1 text-[11px] font-medium text-[#2B5816]">
+                            {request.status}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-[#555F5A]">
+                          {request.candidateMessage}
+                        </p>
+                      </div>
+                      {request.dueAt && (
+                        <span className="text-[11px] text-[#555F5A]">
+                          Échéance :{" "}
+                          {new Date(request.dueAt).toLocaleDateString("fr-FR")}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="space-y-1 text-xs text-[#35443C]">
+                      {request.items.map((item) => (
+                        <li key={item.key}>
+                          • {item.label}
+                          {item.required ? " (obligatoire)" : ""}
+                        </li>
+                      ))}
+                    </ul>
+                    {request.response && (
+                      <p className="text-xs text-[#2B5816]">
+                        Réponse :{" "}
+                        {request.response.status === "SUBMITTED"
+                          ? "transmise"
+                          : "brouillon"}{" "}
+                        · révision {request.response.revision}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleRemindInformation(request)}
+                        disabled={
+                          request.status === "CLOSED" ||
+                          request.status === "EXPIRED"
+                        }
+                      >
+                        Relancer
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void handleCloseInformation(request)}
+                        disabled={request.status === "CLOSED"}
+                      >
+                        Clôturer
+                      </Button>
+                    </div>
                   </article>
                 ))
               )}

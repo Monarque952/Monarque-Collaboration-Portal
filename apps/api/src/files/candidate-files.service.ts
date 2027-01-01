@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -15,6 +16,8 @@ export interface CandidateUpload {
   size: number;
   buffer: Buffer;
   category?: string;
+  informationRequestId?: string;
+  informationItemKey?: string;
 }
 
 export const CANDIDATE_FILE_CATEGORIES = [
@@ -116,12 +119,61 @@ export class CandidateFilesService {
     });
     if (!candidate) throw new NotFoundException("Candidat introuvable");
 
+    let informationContext: { requestId: string; itemKey: string } | undefined;
+    if (input.informationRequestId || input.informationItemKey) {
+      if (!input.informationRequestId || !input.informationItemKey) {
+        throw new BadRequestException(
+          "Le contexte de la demande est incomplet",
+        );
+      }
+      const request = await this.prisma.informationRequest.findFirst({
+        where: {
+          id: input.informationRequestId,
+          candidateId: input.candidateId,
+          status: "OPEN",
+        },
+        include: { items: true },
+      });
+      if (!request || (request.dueAt && request.dueAt <= new Date())) {
+        throw new ConflictException("Cette demande n’accepte plus de fichier");
+      }
+      const item = request.items.find(
+        (candidateItem: { key: string }) =>
+          candidateItem.key === input.informationItemKey,
+      );
+      if (!item || item.inputType !== "FILE") {
+        throw new BadRequestException("Cet élément n’accepte pas de fichier");
+      }
+      if (item.fileCategory && item.fileCategory !== category) {
+        throw new BadRequestException(
+          "La catégorie du fichier ne correspond pas à la demande",
+        );
+      }
+      if (
+        item.acceptedMimeTypes.length &&
+        !item.acceptedMimeTypes.includes(mimeType)
+      ) {
+        throw new BadRequestException(
+          "Le type MIME du fichier n’est pas accepté pour cet élément",
+        );
+      }
+      if (item.maxSizeBytes && input.size > item.maxSizeBytes) {
+        throw new BadRequestException("Le fichier dépasse la taille demandée");
+      }
+      informationContext = {
+        requestId: request.id,
+        itemKey: item.key,
+      };
+    }
+
     const file = await this.prisma.candidateFile.create({
       data: {
         candidateId: input.candidateId,
         fileName: input.originalname,
         mimeType,
         category,
+        informationRequestId: informationContext?.requestId,
+        informationItemKey: informationContext?.itemKey,
         sizeBytes: input.size,
         status: "UPLOADING",
       },
