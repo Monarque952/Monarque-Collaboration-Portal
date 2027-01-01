@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",
-    "@nestjs/common": "^11.0.11",
+    "@nestjs/common": "^12.7.6",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.11",
     "@nestjs/platform-express": "^11.0.11",
