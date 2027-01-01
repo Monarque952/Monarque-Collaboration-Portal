@@ -6,6 +6,8 @@
 
 Ce document transforme les décisions déjà validées dans le dépôt en plan de travail directement exploitable par Codex. Il complète notamment `docs/decisions-log.md`, `docs/evaluation-framework.md`, `docs/assessment-tracks.md`, `docs/ai-use-policy.md`, `docs/development-plan.md` et `docs/functional-runtime-audit.md`.
 
+L’exécution détaillée, les tâches pondérées et les critères de preuve se trouvent dans `docs/superpowers/plans/2027-01-01-portal-evolution-execution.md`. L’état d’avancement est suivi dans `docs/portal-evolution-tracking-matrix.md`, et les décisions non résolues dans `docs/decisions-open.md`.
+
 ## 1. Règles non négociables
 
 1. **Audit avant implémentation.** Codex ne commence pas une migration ou une nouvelle fonctionnalité avant d’avoir vérifié le code réel, les routes, les migrations, les tests, les workflows CI, les intégrations Google Drive/SMTP et l’état de production.

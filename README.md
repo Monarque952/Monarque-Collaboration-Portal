@@ -60,6 +60,12 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 - [Politique d’utilisation de l’IA](docs/ai-use-policy.md)
 - [Plan maître d’exécution Codex](docs/codex-execution-master-plan.md)
 - [Checklists Codex par phase](docs/codex-phase-checklists.md)
+- [Plan d’exécution détaillé](docs/superpowers/plans/2027-01-01-portal-evolution-execution.md)
+- [Matrice de suivi de l’évolution](docs/portal-evolution-tracking-matrix.md)
+- [Audit baseline de l’évolution](docs/audits/portal-evolution-baseline.md)
+- [Matrice de compatibilité des statuts](docs/audits/portal-status-compatibility-matrix.md)
+- [Périmètre Figma des évolutions](docs/audits/portal-evolution-figma-perimeter.md)
+- [Décisions ouvertes](docs/decisions-open.md)
 
 ### Technique
 
@@ -76,7 +82,7 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 
 Le parcours public et l’API réelle sont implémentés et validés par typecheck, build, tests de services et smoke test HTTP local avec PostgreSQL. Le frontend consomme l’API sans mode mock, les brouillons sont protégés par cookie HttpOnly, les pièces jointes sont gérées par catégorie et l’espace candidat couvre l’accès par code, les messages et les évaluations.
 
-La branche `codex/portal-evolution-master-plan` contient le plan d’évolution à exécuter avant les prochaines modifications fonctionnelles. Elle impose un audit préalable, la validation Figma avant chaque interface, des phases séparées, des critères de sortie et une CI stricte.
+Le plan d’évolution est documenté dans `docs/codex-execution-master-plan.md` et détaillé dans `docs/superpowers/plans/2027-01-01-portal-evolution-execution.md`. L’audit baseline, la matrice de suivi et les décisions ouvertes doivent être maintenus avec chaque phase. Le plan impose un audit préalable, la validation Figma avant chaque interface, des phases séparées, des critères de sortie et une CI stricte.
 
 La mise en production publique reste conditionnée par la validation du Compose production avec les vrais secrets, le déploiement HTTPS sur `partners.monarquegrp.com`, la restauration d’une sauvegarde et le smoke test HTTP en CI. L’état détaillé se trouve dans [l’audit de fonctionnement réel](docs/functional-runtime-audit.md).
 
