@@ -44,19 +44,19 @@ Une phase ne peut pas dépasser 75 % tant que sa PR n’est pas fusionnée. Elle
 
 ## Tableau de synthèse
 
-| ID        | Phase                                     |     Poids | Progression | Contribution | Statut                          | Gate suivante                              |
-| --------- | ----------------------------------------- | --------: | ----------: | -----------: | ------------------------------- | ------------------------------------------ |
-| P0        | Audit de référence et gouvernance         |      10 % |       100 % |      10,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`  |
-| P1        | Modèle métier et transitions              |      14 % |    100,00 % |      14,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`  |
-| P2        | Informations complémentaires et révisions |      11 % |         0 % |       0,00 % | Bloquée par P1                  | Réponses versionnées et permissions        |
-| P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé    |
-| P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée               |
-| P5        | Parcours développeur                      |      12 % |         0 % |       0,00 % | Bloquée par P4                  | Exercice isolé et soumission traçable      |
-| P6        | Parcours autres domaines                  |       8 % |         0 % |       0,00 % | Bloquée par P4                  | Exercices par domaine validés              |
-| P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées |
-| P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée            |
-| P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook               |
-| **Total** |                                           | **100 %** |             |  **24,00 %** |                                 |                                            |
+| ID        | Phase                                     |     Poids | Progression | Contribution | Statut                          | Gate suivante                               |
+| --------- | ----------------------------------------- | --------: | ----------: | -----------: | ------------------------------- | ------------------------------------------- |
+| P0        | Audit de référence et gouvernance         |      10 % |       100 % |      10,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`   |
+| P1        | Modèle métier et transitions              |      14 % |    100,00 % |      14,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`   |
+| P2        | Informations complémentaires et révisions |      11 % |    100,00 % |      11,00 % | Livrée                          | Phase 3 — messages, outbox et notifications |
+| P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé     |
+| P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée                |
+| P5        | Parcours développeur                      |      12 % |         0 % |       0,00 % | Bloquée par P4                  | Exercice isolé et soumission traçable       |
+| P6        | Parcours autres domaines                  |       8 % |         0 % |       0,00 % | Bloquée par P4                  | Exercices par domaine validés               |
+| P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées  |
+| P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée             |
+| P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook                |
+| **Total** |                                           | **100 %** |             |  **35,00 %** |                                 |                                             |
 
 ### Point de départ du programme
 
@@ -117,14 +117,14 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 ### P2 — Informations et révisions — poids phase 11 %
 
-| Tâche                                               | Poids phase | Niveau | Preuve | Blocage |
-| --------------------------------------------------- | ----------: | -----: | ------ | ------- |
-| P2.1 Modèle des demandes et réponses validé         |        15 % |    0 % |        |         |
-| P2.2 Versionnement des révisions et fichiers défini |        15 % |    0 % |        |         |
-| P2.3 API de création, réponse, relance et clôture   |        25 % |    0 % |        |         |
-| P2.4 Permissions et restrictions candidat           |        15 % |    0 % |        |         |
-| P2.5 Tests expiration, double soumission et reprise |        15 % |    0 % |        |         |
-| P2.6 Figma, frontend et E2E de la verticale         |        15 % |    0 % |        |         |
+| Tâche                                               | Poids phase | Niveau | Preuve                                                                                                                                                                                       | Blocage |
+| --------------------------------------------------- | ----------: | -----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| P2.1 Modèle des demandes et réponses validé         |        15 % |  100 % | `apps/api/prisma/schema.prisma`, migration 0017, `docs/phase2-information-revisions-analysis.md` ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561                   | —       |
+| P2.2 Versionnement des révisions et fichiers défini |        15 % |  100 % | `InformationRequestRevision`, réponses DRAFT/SUBMITTED et contexte `CandidateFile` ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561                                 | —       |
+| P2.3 API de création, réponse, relance et clôture   |        25 % |  100 % | contrôleurs admin/candidat et contrat `docs/api-contracts-v1.md` ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561                                                   | —       |
+| P2.4 Permissions et restrictions candidat           |        15 % |  100 % | isolation session/référence/candidat, AdminGuard et validation fichiers ciblés ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561                                     | —       |
+| P2.5 Tests expiration, double soumission et reprise |        15 % |  100 % | `apps/api/test/information-requests.test.mjs`, `candidate-files.test.mjs` ; 70 tests API verts ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561                     | —       |
+| P2.6 Figma, frontend et E2E de la verticale         |        15 % |  100 % | composants dynamiques candidat et onglet opérateur, build web vert ; Figma non bloquant conformément à la décision ; PR #35 ; CI PR 53198613327 ; merge b8337bb ; CI post-fusion 53199252561 | —       |
 
 ### P3 — Messages et notifications — poids phase 15 %
 
