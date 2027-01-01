@@ -27,16 +27,16 @@
 
 ## Tasks P1.1–P1.9
 
-- Status: backend and contract verified on PR #33; direct frontend implementation is complete locally and awaits PR CI and merge gates.
-- P1.1 vocabulary/mapping: developed; canonical enum values preserved and labels documented.
-- P1.2 rules/roles/reasons: developed; versioned transition graph implemented.
-- P1.3 atomic transition service/history: developed; Serializable transaction and conditional update implemented.
-- P1.4 rule version and audit: developed; immutable history fields and audit metadata added.
-- P1.5 human final decisions: developed; final statuses restricted to DECISION_MAKER with required reason.
-- P1.6 transition tests: developed; positive, negative, concurrent and idempotent tests pass locally.
-- P1.7 compatibility/read model: developed; legacy defaults preserve existing rows and status-options exposes server rules.
-- P1.8 API contract/migration documentation: developed; migration 0016 and API/policy docs updated.
-- P1.9 status/error/confirmation perimeter: développé directement sans Figma; status options, role filtering, required reasons, human-decision messaging and idempotent mutations are wired to the backend contract.
+- Status: Phase 1 delivered on `origin/main` at merge commit `92062f6`; PR CI and post-merge CI are green.
+- P1.1 vocabulary/mapping: delivered; canonical enum values preserved and labels documented.
+- P1.2 rules/roles/reasons: delivered; versioned transition graph implemented.
+- P1.3 atomic transition service/history: delivered; Serializable transaction and conditional update implemented.
+- P1.4 rule version and audit: delivered; immutable history fields and audit metadata added.
+- P1.5 human final decisions: delivered; final statuses restricted to DECISION_MAKER with required reason.
+- P1.6 transition tests: delivered; positive, negative, concurrent and idempotent tests pass in CI.
+- P1.7 compatibility/read model: delivered; legacy defaults preserve existing rows and status-options exposes server rules.
+- P1.8 API contract/migration documentation: delivered; migration 0016 and API/policy docs updated.
+- P1.9 status/error/confirmation perimeter: delivered directly without Figma; status options, role filtering, required reasons, human-decision messaging and idempotent mutations are wired to the backend contract.
 
 ## Evidence recorded
 
@@ -45,6 +45,7 @@
 - Full API suite after Phase 1 changes: 61/61 tests passed; build passed.
 - Reproducible PostgreSQL 17 integration run `apps/api/test/admin-status-transition.integration.mjs`: migration deploy succeeded; real transition, idempotency, unique-key replay and concurrent transitions passed; synthetic candidate and temporary container removed.
 - Figma file created for the vertical: https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi
-- PR #33 CI on exact head `e08c210`: passed in run `53189680909`.
-- Whole-branch review: no additional code defect identified; merge deliberately withheld until P1.9 Figma validation.
+- PR #33 CI on exact head `7ffae46`: passed in run `53191659676`.
+- PR #33 merged into `main` at `92062f6`; post-merge CI passed in run `53192348339`.
+- The temporary branch and phase worktree were removed after the post-merge verification; the original user checkout was preserved.
 - Frontend implementation: `docs/phase1-frontend-status-transition.md`; web typecheck and production build passed; API suite remains 61/61.
