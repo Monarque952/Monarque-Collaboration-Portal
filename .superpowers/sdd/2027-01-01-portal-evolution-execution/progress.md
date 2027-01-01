@@ -26,7 +26,7 @@
 
 ## Tasks P1.1–P1.9
 
-- Status: backend and contract developed; branch verification and Figma construction remain.
+- Status: backend and contract verified on PR #33; Figma construction and phase delivery remain.
 - P1.1 vocabulary/mapping: developed; canonical enum values preserved and labels documented.
 - P1.2 rules/roles/reasons: developed; versioned transition graph implemented.
 - P1.3 atomic transition service/history: developed; Serializable transaction and conditional update implemented.
@@ -44,3 +44,5 @@
 - Full API suite after Phase 1 changes: 58/58 tests passed; build passed.
 - Temporary PostgreSQL 17 integration run: migration deploy succeeded; real transition, idempotency and concurrent transitions passed; temporary container removed.
 - Figma file created for the vertical: https://www.figma.com/design/qrMMU5j8jxCo3CjpMSDoUi
+- PR #33 CI on exact head `8dd0844d460ce68ef5be0312941bd2cea7707a38`: passed in run `53188074335`.
+- Whole-branch review: no additional code defect identified; merge deliberately withheld until P1.9 Figma validation.
