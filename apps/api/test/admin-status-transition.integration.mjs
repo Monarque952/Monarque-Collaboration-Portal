@@ -66,6 +66,8 @@ try {
   assert.equal(historyCount, 2);
   console.log("phase1 status transition integration: PASS");
 } finally {
-  await prisma.candidate.delete({ where: { reference } }).catch(() => undefined);
+  await prisma.candidate
+    .delete({ where: { reference } })
+    .catch(() => undefined);
   await prisma.$disconnect();
 }
