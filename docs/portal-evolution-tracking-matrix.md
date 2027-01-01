@@ -44,19 +44,19 @@ Une phase ne peut pas dépasser 75 % tant que sa PR n’est pas fusionnée. Elle
 
 ## Tableau de synthèse
 
-| ID        | Phase                                     |     Poids | Progression | Contribution | Statut                          | Gate suivante                                  |
-| --------- | ----------------------------------------- | --------: | ----------: | -----------: | ------------------------------- | ---------------------------------------------- |
-| P0        | Audit de référence et gouvernance         |      10 % |        47 % |       4,70 % | En vérification                 | Revue, CI verte, fusion et preuve de livraison |
-| P1        | Modèle métier et transitions              |      14 % |         0 % |       0,00 % | Bloquée par P0                  | Contrat de statuts et tests serveur            |
-| P2        | Informations complémentaires et révisions |      11 % |         0 % |       0,00 % | Bloquée par P1                  | Réponses versionnées et permissions            |
-| P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé        |
-| P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée                   |
-| P5        | Parcours développeur                      |      12 % |         0 % |       0,00 % | Bloquée par P4                  | Exercice isolé et soumission traçable          |
-| P6        | Parcours autres domaines                  |       8 % |         0 % |       0,00 % | Bloquée par P4                  | Exercices par domaine validés                  |
-| P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées     |
-| P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée                |
-| P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook                   |
-| **Total** |                                           | **100 %** |             |   **4,70 %** |                                 |                                                |
+| ID        | Phase                                     |     Poids | Progression | Contribution | Statut                          | Gate suivante                              |
+| --------- | ----------------------------------------- | --------: | ----------: | -----------: | ------------------------------- | ------------------------------------------ |
+| P0        | Audit de référence et gouvernance         |      10 % |       100 % |      10,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`  |
+| P1        | Modèle métier et transitions              |      14 % |     71,25 % |       9,98 % | En vérification                 | CI de PR puis fusion et CI post-fusion     |
+| P2        | Informations complémentaires et révisions |      11 % |         0 % |       0,00 % | Bloquée par P1                  | Réponses versionnées et permissions        |
+| P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé    |
+| P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée               |
+| P5        | Parcours développeur                      |      12 % |         0 % |       0,00 % | Bloquée par P4                  | Exercice isolé et soumission traçable      |
+| P6        | Parcours autres domaines                  |       8 % |         0 % |       0,00 % | Bloquée par P4                  | Exercices par domaine validés              |
+| P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées |
+| P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée            |
+| P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook               |
+| **Total** |                                           | **100 %** |             |  **19,98 %** |                                 |                                            |
 
 ### Point de départ du programme
 
@@ -83,10 +83,10 @@ Les poids de chaque phase totalisent 100 % à l’intérieur de la phase. La col
 
 ### Traçabilité des preuves P0
 
-- Vérifications locales exécutées le 1er janvier 2027 dans la branche `codex/phase-0-baseline` : `npm ci`, `npm run prisma:validate`, `npm run prisma:generate`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run lint`, `npm run validate` et `docker compose -f docker-compose.dev.yml config --quiet`.
-- Résultats détaillés et limites : `docs/audits/portal-evolution-baseline.md` ; les tests sont à 49/49, le typecheck et le build passent ; le contrôle local Windows diverge du run Ubuntu, tandis que la CI GitHub de la PR `#31` est verte sur le commit `181c6a2`.
+- Vérifications locales exécutées le 1er janvier 2027 dans la branche `monarque/phase-0-baseline` : `npm ci`, `npm run prisma:validate`, `npm run prisma:generate`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run lint`, `npm run validate` et `docker compose -f docker-compose.dev.yml config --quiet`.
+- Résultats détaillés et limites : `docs/audits/portal-evolution-baseline.md` ; les tests sont à 49/49, le typecheck et le build passent ; le contrôle local Windows diverge du run Ubuntu. La PR `#32` a été fusionnée sur le commit `01e243941047c211a69dc847de375669ea7578a4` et sa CI post-fusion `53182020097` est verte.
 - Vérifications production en lecture seule réalisées via `ssh kit-service` : containers healthy, HTTPS et endpoints de santé HTTP 200 ; les métadonnées de release web/API restent non atomiques et le backup/restore n'est pas prouvé.
-- La CI GitHub de la PR `#31` est incluse comme preuve ; aucune revue GitHub, fusion ou CI post-fusion n'est encore disponible.
+- La PR `#32` et la CI post-fusion sont incluses comme preuve ; P0 est donc livrée et P1 démarre depuis `origin/main` à ce commit.
 
 ### Correspondance avec le plan détaillé
 
@@ -106,14 +106,14 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 ### P1 — Modèle métier et transitions — poids phase 14 %
 
-| Tâche                                                | Poids phase | Niveau | Preuve | Blocage |
-| ---------------------------------------------------- | ----------: | -----: | ------ | ------- |
-| P1.1 Vocabulaire et mapping des statuts validés      |        15 % |    0 % |        |         |
-| P1.2 Règles de transition et rôles définis           |        15 % |    0 % |        |         |
-| P1.3 Service serveur atomique implémenté             |        20 % |    0 % |        |         |
-| P1.4 Historique et version des règles implémentés    |        15 % |    0 % |        |         |
-| P1.5 Tests autorisation, concurrence et idempotence  |        20 % |    0 % |        |         |
-| P1.6 Contrat API, migration et Figma de la verticale |        15 % |    0 % |        |         |
+| Tâche                                               | Poids phase | Niveau | Preuve                                                                                                                 | Blocage                          |
+| --------------------------------------------------- | ----------: | -----: | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| P1.1 Vocabulaire et mapping des statuts validés     |        15 % |   75 % | `docs/status-transition-policy-v1.md` ; PR #33 ; CI 53189680909                                                        | Fusion/post-fusion absentes      |
+| P1.2 Règles de transition et rôles définis          |        15 % |   75 % | `apps/api/src/admin/status-transition-rules.ts` ; PR #33 ; CI 53189680909                                              | Fusion/post-fusion absentes      |
+| P1.3 Service serveur atomique implémenté            |        20 % |   75 % | `apps/api/src/admin/admin.service.ts` ; PR #33 ; CI 53189680909                                                        | Fusion/post-fusion absentes      |
+| P1.4 Historique et version des règles implémentés   |        15 % |   75 % | `apps/api/prisma/migrations/0016_candidate_status_transitions/migration.sql` ; PR #33 ; CI 53189680909                 | Fusion/post-fusion absentes      |
+| P1.5 Tests autorisation, concurrence et idempotence |        20 % |   75 % | `apps/api/test/admin-status-transition.test.mjs` ; PR #33 ; CI 53189680909                                             | Fusion/post-fusion absentes      |
+| P1.6 Contrat API, migration et interface directe    |        15 % |   50 % | `docs/api-contracts-v1.md`, `docs/phase1-frontend-status-transition.md`, branche `monarque/phase-1-status-transitions` | CI de PR puis fusion/post-fusion |
 
 ### P2 — Informations et révisions — poids phase 11 %
 
@@ -208,11 +208,11 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 ## Journal des blocages
 
-| Date       | ID     | Blocage                                                                           | Impact                                                               | Décision attendue                                                          | Résolution                                                      | Preuve                                     |
-| ---------- | ------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
-| 2027-01-01 | P0-001 | Checkout local sur branche distante supprimée avec modifications non commitées    | Empêche une nouvelle branche propre depuis `origin/main`             | Préserver puis isoler le travail local avant exécution                     | Isolé dans `codex/phase-0-baseline`; checkout original préservé | Branche de travail dédiée                  |
-| 2027-01-01 | P0-002 | `npm run validate` échoue au formatage sur 182 fichiers                           | Une PR ne peut pas être déclarée CI verte sans décision de formatage | Traiter dans une PR dédiée, sans reformater silencieusement la Phase 0     | Ouvert                                                          | `docs/audits/portal-evolution-baseline.md` |
-| 2027-01-01 | P0-003 | Production healthy mais API/web sur deux releases et checkout VPS détaché/modifié | Traçabilité de rollback et reproductibilité insuffisantes            | Définir la release atomique en P9, sans toucher à la production pendant P0 | Ouvert                                                          | `docs/audits/portal-evolution-baseline.md` |
+| Date       | ID     | Blocage                                                                           | Impact                                                               | Décision attendue                                                          | Résolution                                                         | Preuve                                     |
+| ---------- | ------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
+| 2027-01-01 | P0-001 | Checkout local sur branche distante supprimée avec modifications non commitées    | Empêche une nouvelle branche propre depuis `origin/main`             | Préserver puis isoler le travail local avant exécution                     | Isolé dans `monarque/phase-0-baseline`; checkout original préservé | Branche de travail dédiée                  |
+| 2027-01-01 | P0-002 | `npm run validate` échoue au formatage sur 182 fichiers                           | Une PR ne peut pas être déclarée CI verte sans décision de formatage | Traiter dans une PR dédiée, sans reformater silencieusement la Phase 0     | Ouvert                                                             | `docs/audits/portal-evolution-baseline.md` |
+| 2027-01-01 | P0-003 | Production healthy mais API/web sur deux releases et checkout VPS détaché/modifié | Traçabilité de rollback et reproductibilité insuffisantes            | Définir la release atomique en P9, sans toucher à la production pendant P0 | Ouvert                                                             | `docs/audits/portal-evolution-baseline.md` |
 
 ## Règles de mise à jour
 

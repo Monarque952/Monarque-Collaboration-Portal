@@ -2,13 +2,13 @@
 
 **Date :** 1er janvier 2027
 **Base auditée :** `origin/main` à `2b37b3556e043eb5a7b3c6c2f231aae08a236f8b`
-**Statut :** proposition de compatibilité, non applicable sans décision métier
+**Statut :** décision D-001 clôturée pour P1 ; valeurs historiques conservées
 
-Cette matrice compare les valeurs actuellement présentes dans `CandidateStatus` avec le vocabulaire de workflow envisagé pour les phases suivantes. Elle ne constitue pas une migration et ne donne pas d'autorisation d'exposer un nouveau statut dans l'API ou l'interface.
+Cette matrice compare les valeurs actuellement présentes dans `CandidateStatus` avec le vocabulaire de workflow envisagé pour les phases suivantes. Pour P1, la décision est de conserver ces valeurs comme vocabulaire canonique et de séparer les libellés de présentation. Elle ne constitue pas une migration de renommage.
 
 ## Règle de compatibilité
 
-Le statut historique doit rester lisible après toute évolution. Aucun renommage automatique, aucune conversion silencieuse et aucune suppression de valeur historique ne sont autorisés avant la décision `D-001`, la stratégie de migration associée et les tests de non-régression.
+Le statut historique doit rester lisible après toute évolution. Aucun renommage automatique, aucune conversion silencieuse et aucune suppression de valeur historique ne sont autorisés. La décision `D-001` valide une couche de présentation et de règles versionnées, sans modification des valeurs persistées.
 
 | Valeur actuelle          | Sens observé                                | Cible proposée  | Action de migration                                                                   | Confiance | Décision         |
 | ------------------------ | ------------------------------------------- | --------------- | ------------------------------------------------------------------------------------- | --------- | ---------------- |
@@ -30,7 +30,7 @@ Le statut historique doit rester lisible après toute évolution. Aucun renommag
 
 Avant toute migration ou nouveau endpoint :
 
-1. valider `D-001` avec le vocabulaire public, interne et historique ;
+1. valider `D-001` avec le vocabulaire public, interne et historique — fait pour P1 ;
 2. définir les transitions autorisées, les rôles et les états terminaux ;
 3. choisir une stratégie de compatibilité API et de lecture des historiques ;
 4. ajouter les tests de conversion, d'autorisation, de concurrence et de retour arrière ;

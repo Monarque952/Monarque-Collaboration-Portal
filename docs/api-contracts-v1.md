@@ -216,8 +216,36 @@ retournés au navigateur.
   `primaryDomain`.
 - `GET /admin/candidates/:reference` : fiche privée complète, consentements,
   fichiers, notes et historique.
-- `PATCH /admin/candidates/:reference/status` : change le statut et crée un
-  historique immuable. Les statuts définitifs sont réservés au token décideur.
+- `GET /admin/candidates/:reference/status-options` : retourne le statut
+  courant, la version de règle et uniquement les transitions autorisées avec
+  leurs rôles, exigences de motif et caractère décisionnel.
+- `PATCH /admin/candidates/:reference/status` : change le statut selon la
+  politique versionnée `phase-1.v1` et crée un historique immuable.
+
+  Corps :
+
+  ```json
+  {
+    "status": "SHORTLISTED",
+    "reason": "Profil à approfondir"
+  }
+  ```
+
+  Le header optionnel `Idempotency-Key` rend une relance déterministe et est
+  limité à 200 caractères après trim. Les
+  statuts définitifs (`NOT_SELECTED`, `COLLABORATION_PROPOSED`, `ARCHIVED`)
+  sont réservés au décideur humain et exigent un motif. Une transition absente
+  du graphe officiel retourne `409`; un rôle insuffisant retourne `403`; un
+  motif obligatoire manquant retourne `400`. La réponse contient `reference`,
+  `status`, `updatedAt`, `transitionId` et `idempotent`.
+
+  Les conflits de concurrence PostgreSQL et les collisions de clé d’idempotence
+  sont ramenés à `409 Conflict` ; une collision d’idempotence correspondant à la
+  même transition retourne le résultat déjà engagé.
+
+  Les détails de vocabulaire, du graphe, de compatibilité et de migration sont
+  dans `docs/status-transition-policy-v1.md`.
+
 - `POST /admin/candidates/:reference/notes` : ajoute une note privée.
 - `POST /candidates/:reference/messages` : crée un message officiel et tente
   son envoi e-mail ; l'état de livraison est conservé en base.

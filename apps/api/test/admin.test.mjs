@@ -27,10 +27,14 @@ test("admin list returns private candidate records with filters", async () => {
 });
 
 test("only the decision maker can change a final candidate status", async () => {
-  const prisma = {
+  const tx = {
     candidate: {
       findUnique: async () => ({ id: "candidate-1", status: "IN_REVIEW" }),
     },
+    candidateStatusHistory: { findUnique: async () => null },
+  };
+  const prisma = {
+    $transaction: async (operation) => operation(tx),
   };
   const service = new AdminService(prisma);
 
@@ -48,25 +52,35 @@ test("only the decision maker can change a final candidate status", async () => 
 
 test("admin status changes create an immutable history and audit event", async () => {
   const writes = [];
-  const prisma = {
+  let status = "IN_REVIEW";
+  const tx = {
     candidate: {
-      findUnique: async () => ({ id: "candidate-1", status: "IN_REVIEW" }),
-      update: async ({ data }) => {
+      findUnique: async ({ where }) =>
+        where.id
+          ? { reference: "MC-2026-ADMIN1", status, updatedAt: new Date() }
+          : { id: "candidate-1", reference: "MC-2026-ADMIN1", status },
+      updateMany: async ({ data }) => {
         writes.push(["candidate", data]);
-        return { reference: "MC-2026-ADMIN1", status: data.status };
+        status = data.status;
+        return { count: 1 };
       },
     },
-    $transaction: async (operations) => {
-      const results = [];
-      for (const operation of operations) results.push(await operation);
-      return results;
-    },
     candidateStatusHistory: {
-      create: async ({ data }) => writes.push(["history", data]),
+      findUnique: async () => null,
+      create: async ({ data }) => {
+        writes.push(["history", data]);
+        return { id: "history-1", createdAt: new Date(), ...data };
+      },
     },
     auditEvent: {
-      create: async ({ data }) => writes.push(["audit", data]),
+      create: async ({ data }) => {
+        writes.push(["audit", data]);
+        return { id: "audit-1", ...data };
+      },
     },
+  };
+  const prisma = {
+    $transaction: async (operation) => operation(tx),
   };
   const service = new AdminService(prisma);
 
@@ -82,5 +96,7 @@ test("admin status changes create an immutable history and audit event", async (
   assert.equal(writes[0][0], "candidate");
   assert.equal(writes[1][0], "history");
   assert.equal(writes[1][1].fromStatus, "IN_REVIEW");
+  assert.equal(writes[1][1].changedByRole, "DECISION_MAKER");
+  assert.equal(writes[1][1].ruleVersion, "phase-1.v1");
   assert.equal(writes[2][0], "audit");
 });
