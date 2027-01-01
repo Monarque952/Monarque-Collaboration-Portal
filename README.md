@@ -58,6 +58,8 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 - [Cadre général d’évaluation](docs/evaluation-framework.md)
 - [Parcours d’évaluation par domaine](docs/assessment-tracks.md)
 - [Politique d’utilisation de l’IA](docs/ai-use-policy.md)
+- [Plan maître d’exécution Codex](docs/codex-execution-master-plan.md)
+- [Checklists Codex par phase](docs/codex-phase-checklists.md)
 
 ### Technique
 
@@ -68,21 +70,15 @@ Le compte Google dédié est configuré par secret d’environnement et ne doit 
 - [Analyse des options écartées](docs/self-hosted-options-analysis.md)
 - [Feuille de route V1](docs/roadmap-v1.md)
 - [Plan de développement phase par phase](docs/development-plan.md)
+- [Audit de fonctionnement réel](docs/functional-runtime-audit.md)
 
 ## Statut
 
-Le parcours public et l’API réelle sont implémentés et validés par typecheck,
-build, tests de services et smoke test HTTP local avec PostgreSQL. Le frontend
-consomme l’API sans mode mock, les brouillons sont protégés par cookie HttpOnly,
-les pièces jointes sont gérées par catégorie et l’espace candidat couvre
-l’accès par code, les messages et les évaluations.
+Le parcours public et l’API réelle sont implémentés et validés par typecheck, build, tests de services et smoke test HTTP local avec PostgreSQL. Le frontend consomme l’API sans mode mock, les brouillons sont protégés par cookie HttpOnly, les pièces jointes sont gérées par catégorie et l’espace candidat couvre l’accès par code, les messages et les évaluations.
 
-La mise en production publique reste conditionnée par la validation du Compose
-production avec les vrais secrets, le déploiement HTTPS sur
-`partners.monarquegrp.com`, la restauration d’une sauvegarde et le smoke test
-HTTP en CI. L’espace interne dispose maintenant d’une connexion HttpOnly et
-d’une interface branchée sur les routes admin réelles. L’état détaillé se
-trouve dans [l’audit de fonctionnement réel](docs/functional-runtime-audit.md).
+La branche `codex/portal-evolution-master-plan` contient le plan d’évolution à exécuter avant les prochaines modifications fonctionnelles. Elle impose un audit préalable, la validation Figma avant chaque interface, des phases séparées, des critères de sortie et une CI stricte.
+
+La mise en production publique reste conditionnée par la validation du Compose production avec les vrais secrets, le déploiement HTTPS sur `partners.monarquegrp.com`, la restauration d’une sauvegarde et le smoke test HTTP en CI. L’état détaillé se trouve dans [l’audit de fonctionnement réel](docs/functional-runtime-audit.md).
 
 ## Propriété
 
