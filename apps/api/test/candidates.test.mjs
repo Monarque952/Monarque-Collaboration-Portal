@@ -627,6 +627,50 @@ test("candidate creation sends a receipt when an email sender is configured", as
   ]);
 });
 
+test("candidate creation queues candidate and internal notifications without SMTP in the request", async () => {
+  const jobs = [];
+  const prisma = {
+    candidate: {
+      findUnique: async () => null,
+      findFirst: async () => null,
+      create: async () => ({
+        id: "candidate-outbox",
+        reference: "MC-2026-OUTBOX1",
+        status: "RECEIVED",
+        createdAt: new Date("2026-12-25T00:00:00.000Z"),
+      }),
+    },
+  };
+  const email = {
+    getInternalNotificationRecipients: () => ["ops@example.com"],
+  };
+  const outbox = {
+    enqueue: async (job) => {
+      jobs.push(job);
+      return { id: `job-${jobs.length}` };
+    },
+  };
+  const service = new CandidatesService(prisma, email, undefined, outbox);
+
+  await service.create({
+    firstName: "Amina",
+    lastName: "Outbox",
+    email: "outbox@example.com",
+    applicationType: "TARGETED",
+    targetNeedId: "developpement_logiciel",
+    summary:
+      "Une présentation suffisamment longue pour respecter la validation.",
+    consents: allConsents(),
+    nonSalaryAcknowledged: true,
+  });
+
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs[0].idempotencyKey, "candidate:candidate-outbox:received");
+  assert.equal(jobs[0].templateKey, "application-received");
+  assert.equal(jobs[1].recipient, "ops@example.com");
+  assert.equal(jobs[1].templateKey, "application-internal");
+});
+
 test("candidate creation sends an operational notification with triage details", async () => {
   const receipts = [];
   const notifications = [];

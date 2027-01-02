@@ -247,8 +247,9 @@ retournés au navigateur.
   dans `docs/status-transition-policy-v1.md`.
 
 - `POST /admin/candidates/:reference/notes` : ajoute une note privée.
-- `POST /candidates/:reference/messages` : crée un message officiel et tente
-  son envoi e-mail ; l'état de livraison est conservé en base.
+- `POST /candidates/:reference/messages` : crée un message officiel et place
+  une notification e-mail durable dans l’outbox ; le transport SMTP est traité
+  par le worker et l’état de livraison reste conservé en base.
 - `PATCH /admin/assessments/invitations/:invitationId/status` : met à jour le
   cycle de revue d'une invitation d'évaluation.
 
@@ -268,7 +269,8 @@ calculés et contrôlés côté serveur.
 - `GET /admin/candidates/:reference/information-requests/:requestId` : détail
   privé d’une demande.
 - `POST /admin/candidates/:reference/information-requests/:requestId/reminders`
-  : tente une relance SMTP et journalise toujours `PENDING`, `SENT` ou `FAILED`.
+  : crée une relance `PENDING` idempotente ; le worker la fait passer à `SENT`
+  ou `FAILED` selon le résultat SMTP.
 - `PATCH /admin/candidates/:reference/information-requests/:requestId/close`
   : clôture la demande avec un motif obligatoire.
 
@@ -319,6 +321,10 @@ Les routes d'exploitation exigent également un token d'administration :
   codes et sessions d'accès expirés ;
 - `GET /admin/operations/retention-candidates` : liste les candidatures
   éligibles à une revue de conservation après 24 mois calendaires.
+- `GET /admin/operations/notifications?status=FAILED|DEAD` : inventorie les
+  notifications SMTP échouées, sans retourner leur payload métier.
+- `POST /admin/operations/notifications/:id/retry` : remet une notification
+  `FAILED` ou `DEAD` en file sans créer de second job.
 
 ## Messages candidat
 
@@ -329,3 +335,16 @@ livraison et les événements d'audit ne sont jamais retournés par cette route.
 Les tokens d'administration par secret d'environnement constituent le
 mécanisme de lancement actuel. Une authentification Google/OIDC doit être
 ajoutée avant une ouverture multi-utilisateur de l'espace interne.
+
+### Outbox et disponibilité SMTP — P3
+
+Les écritures métier ne dépendent pas de la disponibilité SMTP. Chaque
+notification possède une clé d’idempotence unique, un template versionné et un
+compteur de tentatives. Le worker effectue un backoff borné (30 secondes,
+doublé jusqu’à 15 minutes), marque les jobs épuisés `DEAD` et conserve les
+tentatives sans stocker de mot de passe, de code d’accès ou de token.
+
+Le `503` de `/health/ready` reste volontaire : il signale que l’instance ne
+doit pas recevoir de trafic lorsque ses dépendances obligatoires sont
+indisponibles. Il ne représente pas l’échec d’une écriture métier déjà
+enregistrée.

@@ -821,7 +821,7 @@ export async function updateInternalEvaluationStatus(
 export async function fetchIntegrationErrors(): Promise<
   InternalIntegrationError[]
 > {
-  const [files, communications] = await Promise.all([
+  const [files, communications, notifications] = await Promise.all([
     request<BackendFile[]>("admin/operations/failed-uploads"),
     request<
       {
@@ -834,6 +834,22 @@ export async function fetchIntegrationErrors(): Promise<
         };
       }[]
     >("admin/operations/failed-communications"),
+    request<
+      {
+        id: string;
+        eventType: string;
+        recipient: string;
+        status: string;
+        attemptCount: number;
+        lastErrorMessage?: string | null;
+        createdAt: string;
+        candidate?: {
+          reference: string;
+          firstName: string;
+          lastName: string;
+        } | null;
+      }[]
+    >("admin/operations/notifications"),
   ]);
   return [
     ...files.map((file): InternalIntegrationError => ({
@@ -847,6 +863,7 @@ export async function fetchIntegrationErrors(): Promise<
         "Le fichier doit être vérifié ou téléversé à nouveau depuis le dossier candidat.",
       status: "a_traiter",
       retryCount: 0,
+      retryable: false,
     })),
     ...communications.map((delivery) => ({
       id: delivery.id,
@@ -860,6 +877,21 @@ export async function fetchIntegrationErrors(): Promise<
         "Le message doit être vérifié puis renvoyé depuis le dossier candidat.",
       status: "a_traiter" as const,
       retryCount: 0,
+      retryable: false,
+    })),
+    ...notifications.map((job): InternalIntegrationError => ({
+      id: job.id,
+      service: "E-mail (SMTP)",
+      reference: job.candidate?.reference ?? null,
+      occurredAt: dateTimeLabel(job.createdAt),
+      severity: "haute",
+      summary: `Échec de notification (${job.eventType})`,
+      technicalHint:
+        job.lastErrorMessage ??
+        "La notification est conservée dans la file et peut être relancée.",
+      status: job.status === "DEAD" ? "a_traiter" : "relancee",
+      retryCount: job.attemptCount,
+      retryable: true,
     })),
   ];
 }
@@ -897,13 +929,15 @@ export async function cleanExpiredAccessRecords(): Promise<{
   return request("admin/operations/access-records/cleanup", { method: "POST" });
 }
 export async function retryIntegrationError(
-  _id: string,
+  id: string,
 ): Promise<InternalIntegrationError[]> {
-  throw {
-    code: "API_ERROR",
-    message:
-      "La relance automatique n’est pas disponible pour un fichier dont le contenu n’est plus présent sur le serveur.",
-  } satisfies InternalApiError;
+  await request(
+    `admin/operations/notifications/${encodeURIComponent(id)}/retry`,
+    {
+      method: "POST",
+    },
+  );
+  return fetchIntegrationErrors();
 }
 export function resetInternalDemoState(): void {
   // No demo state exists in the production adapter.

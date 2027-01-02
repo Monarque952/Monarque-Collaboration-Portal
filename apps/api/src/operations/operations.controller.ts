@@ -1,4 +1,4 @@
-import { Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
 import { AdminGuard } from "../admin/admin.guard";
 import { OperationsService } from "./operations.service";
 
@@ -15,6 +15,16 @@ export class OperationsController {
   @Get("failed-communications")
   listFailedCommunications() {
     return this.operations.listFailedCommunications();
+  }
+
+  @Get("notifications")
+  listNotificationFailures(@Query("status") status?: string) {
+    return this.operations.listNotificationFailures(status);
+  }
+
+  @Post("notifications/:id/retry")
+  retryNotification(@Param("id") id: string) {
+    return this.operations.retryNotification(id);
   }
 
   @Post("access-records/cleanup")

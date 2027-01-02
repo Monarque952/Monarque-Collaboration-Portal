@@ -60,6 +60,7 @@ import {
   fetchAllInternalDetailsForViews,
   fetchIntegrationErrors,
   fetchRetentionCandidates,
+  retryIntegrationError,
   fetchInternalApplicationDetail,
   fetchInternalApplications,
   fetchInternalDashboard,
@@ -348,6 +349,11 @@ export function InternalPortalApp() {
       cancelled = true;
     };
   }, [activeNav]);
+
+  const handleRetryIntegrationError = useCallback(async (id: string) => {
+    const errors = await retryIntegrationError(id);
+    setIntegrationErrors(errors);
+  }, []);
 
   async function handleCleanExpiredAccessRecords() {
     await cleanExpiredAccessRecords();
@@ -912,7 +918,10 @@ export function InternalPortalApp() {
                 }}
               />
             ) : activeNav === "erreurs" ? (
-              <InternalIntegrationErrorsView errors={integrationErrors} />
+              <InternalIntegrationErrorsView
+                errors={integrationErrors}
+                onRetry={handleRetryIntegrationError}
+              />
             ) : activeNav === "operations" ? (
               <InternalOperationsView
                 errors={integrationErrors}

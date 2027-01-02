@@ -535,7 +535,7 @@ export function InternalIntegrationErrorsView({
                 </p>
               </div>
 
-              {err.status !== "resolue" && onRetry ? (
+              {err.status !== "resolue" && onRetry && err.retryable ? (
                 <Button
                   variant="secondary"
                   size="sm"

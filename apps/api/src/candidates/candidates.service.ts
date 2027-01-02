@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { CandidateStatus } from "@prisma/client";
@@ -11,6 +12,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UpdateCandidateDto } from "./dto/update-candidate.dto";
 import { EmailSender } from "../access/email.sender";
 import { CandidateAccessService } from "../access/candidate-access.service";
+import { NotificationOutboxService } from "../notifications/notification-outbox.service";
 import {
   normalizeLegacyOrientation,
   normalizeOptionalTaxonomyValue,
@@ -201,6 +203,7 @@ export class CandidatesService {
     private readonly prisma: PrismaService,
     private readonly email?: EmailSender,
     private readonly access?: CandidateAccessService,
+    @Optional() private readonly outbox?: NotificationOutboxService,
   ) {}
 
   async create(dto: CreateCandidateDto) {
@@ -307,7 +310,100 @@ export class CandidatesService {
       ? await this.access.createInitialSession(candidate.id)
       : undefined;
 
-    if (this.email) {
+    if (this.outbox) {
+      const portalOrigin = process.env.WEB_ORIGIN?.split(",")[0]?.trim();
+      const portalUrl = portalOrigin
+        ? `${portalOrigin.replace(/\/$/, "")}/espace-candidat`
+        : undefined;
+      await this.outbox.enqueue({
+        idempotencyKey: `candidate:${candidate.id}:received`,
+        eventType: "APPLICATION_RECEIVED",
+        candidateId: candidate.id,
+        recipient: normalizedEmail,
+        templateKey: "application-received",
+        payload: {
+          candidateReference: candidate.reference,
+          receivedAt: candidate.createdAt.toISOString(),
+          portalUrl,
+        },
+      });
+
+      const recipients =
+        this.email?.getInternalNotificationRecipients?.() ?? [];
+      const applicationTypeLabel =
+        orientation.applicationType === "TARGETED"
+          ? "Candidature ciblée"
+          : "Candidature spontanée";
+      const primaryOrientation =
+        orientation.targetNeedId ??
+        orientation.expertiseFamily ??
+        "autre_transversal";
+      const internalBody = [
+        "Une nouvelle candidature a été reçue sur le portail MonarQue Group.",
+        "",
+        `Référence : ${candidate.reference}`,
+        `Date de réception : ${candidate.createdAt.toISOString()}`,
+        `Candidat : ${dto.firstName.trim()} ${dto.lastName.trim()}`,
+        `E-mail : ${normalizedEmail}`,
+        `Type de profil : ${dto.profileType ?? "PERSON"}`,
+        `Type de démarche : ${applicationTypeLabel}`,
+        `Orientation principale : ${getTaxonomyLabel(primaryOrientation) ?? primaryOrientation}`,
+        ...((dto.secondaryNeedIds ?? dto.secondaryDomains ?? []).length
+          ? [
+              `Orientations secondaires : ${(dto.secondaryNeedIds ?? dto.secondaryDomains ?? []).map((value) => getTaxonomyLabel(value) ?? value).join(", ")}`,
+            ]
+          : []),
+        ...(dto.expertiseDetails?.trim()
+          ? [`Précisions sur l’expertise : ${dto.expertiseDetails.trim()}`]
+          : []),
+        ...(dto.city?.trim() ? [`Ville : ${dto.city.trim()}`] : []),
+        ...(dto.currentRole?.trim()
+          ? [`Rôle actuel : ${dto.currentRole.trim()}`]
+          : []),
+        ...(dto.declaredLevel?.trim()
+          ? [`Niveau déclaré : ${dto.declaredLevel.trim()}`]
+          : []),
+        ...(dto.availability?.trim()
+          ? [`Disponibilité : ${dto.availability.trim()}`]
+          : []),
+        ...(dto.collaborationMode
+          ? [`Mode de collaboration : ${dto.collaborationMode}`]
+          : []),
+        ...(dto.collaborationType?.trim()
+          ? [`Type de collaboration : ${dto.collaborationType.trim()}`]
+          : []),
+        "",
+        "Présentation :",
+        dto.summary.trim(),
+        "",
+        "Les pièces jointes, consentements et notes internes sont consultables depuis l’espace interne.",
+      ].join("\n");
+      for (const recipient of recipients) {
+        await this.outbox.enqueue({
+          idempotencyKey: `candidate:${candidate.id}:internal-notification:${recipient}`,
+          eventType: "APPLICATION_INTERNAL_NOTIFICATION",
+          candidateId: candidate.id,
+          recipient,
+          templateKey: "application-internal",
+          payload: {
+            candidateReference: candidate.reference,
+            applicantName: `${dto.firstName.trim()} ${dto.lastName.trim()}`,
+            body: internalBody,
+            portalUrl,
+          },
+        });
+      }
+      await this.prisma.auditEvent?.create({
+        data: {
+          candidateId: candidate.id,
+          eventType: "APPLICATION_NOTIFICATIONS_QUEUED",
+          metadata: {
+            candidateReceipt: true,
+            internalRecipients: recipients.length,
+          },
+        },
+      });
+    } else if (this.email) {
       const emailSender = this.email;
       try {
         await emailSender.sendApplicationReceived({

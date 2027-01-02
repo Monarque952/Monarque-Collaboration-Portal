@@ -4,7 +4,7 @@ import { CommunicationsService } from "../dist/communications/communications.ser
 
 function createPrisma() {
   const records = [];
-  return {
+  const prisma = {
     records,
     candidate: {
       findUnique: async () => ({
@@ -32,12 +32,19 @@ function createPrisma() {
     },
     auditEvent: { create: async ({ data }) => records.push(["audit", data]) },
   };
+  prisma.$transaction = async (operation) => operation(prisma);
+  return prisma;
 }
 
-test("official candidate message is persisted and delivery is marked sent", async () => {
+test("official candidate message is persisted and queued without synchronous SMTP", async () => {
   const prisma = createPrisma();
-  const email = { sendMessage: async () => {} };
-  const service = new CommunicationsService(prisma, email);
+  const sent = [];
+  const service = new CommunicationsService(prisma, {
+    enqueue: async (input) => {
+      prisma.records.push(["notification", input]);
+      return { id: "job-1", status: "PENDING" };
+    },
+  });
 
   const result = await service.sendOfficialMessage(
     "MC-2026-COMM1",
@@ -47,15 +54,22 @@ test("official candidate message is persisted and delivery is marked sent", asyn
   );
 
   assert.equal(result.subject, "Suivi");
-  assert.equal(prisma.records.at(-1)[0], "audit");
-  assert.equal(prisma.records.at(-2)[0], "delivery-update");
-  assert.equal(prisma.records.at(-2)[1].status, "SENT");
+  assert.equal(sent.length, 0);
+  const notification = prisma.records.find(
+    (record) => record[0] === "notification",
+  );
+  assert.equal(notification[1].idempotencyKey, "message:message-1");
+  assert.equal(notification[1].templateKey, "official-message");
+  assert.equal(
+    prisma.records.find((record) => record[0] === "delivery")[1].status,
+    "PENDING",
+  );
 });
 
 test("candidate messages expose only published official messages", async () => {
   const prisma = createPrisma();
   const service = new CommunicationsService(prisma, {
-    sendMessage: async () => {},
+    enqueue: async () => ({ id: "job-1" }),
   });
 
   const result = await service.listForCandidate("candidate-1", "MC-2026-COMM1");
@@ -65,14 +79,14 @@ test("candidate messages expose only published official messages", async () => {
   ]);
 });
 
-test("official message remains visible when email delivery fails", async () => {
+test("official message remains visible when queueing succeeds even if SMTP is unavailable", async () => {
   const prisma = createPrisma();
-  const email = {
-    sendMessage: async () => {
-      throw new Error("SMTP unavailable");
+  const service = new CommunicationsService(prisma, {
+    enqueue: async (input) => {
+      prisma.records.push(["notification", input]);
+      return { id: "job-1" };
     },
-  };
-  const service = new CommunicationsService(prisma, email);
+  });
 
   const result = await service.sendOfficialMessage(
     "MC-2026-COMMFAIL",
@@ -83,5 +97,5 @@ test("official message remains visible when email delivery fails", async () => {
 
   assert.equal(result.subject, "Suivi");
   const audit = prisma.records.find((record) => record[0] === "audit");
-  assert.equal(audit[1].eventType, "CANDIDATE_MESSAGE_DELIVERY_FAILED");
+  assert.equal(audit[1].eventType, "CANDIDATE_MESSAGE_QUEUED");
 });

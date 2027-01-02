@@ -53,3 +53,45 @@ test("retention inventory does not delete candidates", async () => {
   );
   assert.equal(result[0].id, "candidate-1");
 });
+
+test("operations can list delivery failures without exposing notification payloads and retry one", async () => {
+  const calls = [];
+  const prisma = {
+    notificationJob: {
+      findMany: async () => [
+        {
+          id: "job-1",
+          status: "FAILED",
+          eventType: "CANDIDATE_MESSAGE_CREATED",
+          recipient: "candidate@example.com",
+          attemptCount: 2,
+          maxAttempts: 5,
+          lastErrorMessage: "SMTP unavailable",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          candidate: {
+            reference: "MC-2027-001",
+            firstName: "A",
+            lastName: "B",
+          },
+          attempts: [],
+        },
+      ],
+    },
+  };
+  const outbox = {
+    retry: async (id) => {
+      calls.push(id);
+      return { id, status: "PENDING" };
+    },
+  };
+  const service = new OperationsService(prisma, outbox);
+
+  const jobs = await service.listNotificationFailures();
+  const retry = await service.retryNotification("job-1");
+
+  assert.equal(jobs[0].id, "job-1");
+  assert.equal("payload" in jobs[0], false);
+  assert.deepEqual(retry, { id: "job-1", status: "PENDING" });
+  assert.deepEqual(calls, ["job-1"]);
+});

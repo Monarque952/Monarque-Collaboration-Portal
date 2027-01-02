@@ -280,6 +280,7 @@ export interface InternalIntegrationError {
   technicalHint: string;
   status: "a_traiter" | "relancee" | "resolue";
   retryCount: number;
+  retryable?: boolean;
 }
 
 export interface InternalRetentionCandidate {

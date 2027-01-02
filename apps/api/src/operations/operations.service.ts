@@ -1,7 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { CandidateStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { serializeCandidateFile } from "../files/candidate-file-serialization";
+import { NotificationOutboxService } from "../notifications/notification-outbox.service";
 
 function retentionCutoff(now: Date): Date {
   const cutoff = new Date(now);
@@ -11,7 +12,10 @@ function retentionCutoff(now: Date): Date {
 
 @Injectable()
 export class OperationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly outbox?: NotificationOutboxService,
+  ) {}
 
   async listFailedUploads() {
     const files = await this.prisma.candidateFile.findMany({
@@ -36,6 +40,55 @@ export class OperationsService {
       },
       orderBy: { createdAt: "asc" },
     });
+  }
+
+  async listNotificationFailures(status?: string) {
+    const normalized = status?.trim().toUpperCase();
+    const statuses =
+      normalized === "DEAD"
+        ? ["DEAD"]
+        : normalized === "FAILED"
+          ? ["FAILED"]
+          : ["FAILED", "DEAD"];
+    const jobs = await this.prisma.notificationJob.findMany({
+      where: { status: { in: statuses } },
+      select: {
+        id: true,
+        eventType: true,
+        recipient: true,
+        status: true,
+        attemptCount: true,
+        maxAttempts: true,
+        lastErrorCode: true,
+        lastErrorMessage: true,
+        nextAttemptAt: true,
+        createdAt: true,
+        updatedAt: true,
+        sentAt: true,
+        candidate: {
+          select: { reference: true, firstName: true, lastName: true },
+        },
+        attempts: {
+          select: {
+            attemptNumber: true,
+            status: true,
+            startedAt: true,
+            finishedAt: true,
+            errorCode: true,
+            errorMessage: true,
+          },
+          orderBy: { attemptNumber: "desc" },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    return jobs;
+  }
+
+  retryNotification(jobId: string) {
+    if (!this.outbox) throw new Error("Notification outbox indisponible");
+    return this.outbox.retry(jobId);
   }
 
   async cleanExpiredAccessRecords(now = new Date()) {

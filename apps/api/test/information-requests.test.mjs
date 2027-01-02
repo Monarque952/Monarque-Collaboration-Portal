@@ -163,8 +163,12 @@ function requestInput() {
 
 test("creates a structured request and an immutable request revision", async () => {
   const state = makePrisma();
+  const queued = [];
   const service = new InformationRequestsService(state.prisma, {
-    sendInformationRequest: async () => undefined,
+    enqueue: async (input) => {
+      queued.push(input);
+      return { id: "job-1" };
+    },
   });
 
   const result = await service.createForAdmin(
@@ -176,12 +180,16 @@ test("creates a structured request and an immutable request revision", async () 
   assert.equal(result.status, "OPEN");
   assert.equal(result.items.length, 2);
   assert.equal(state.audits[0].eventType, "INFORMATION_REQUEST_CREATED");
+  assert.equal(
+    queued[0].idempotencyKey,
+    "information-request:request-1:created",
+  );
 });
 
 test("saves a draft, submits it once, and rejects a duplicate submission", async () => {
   const state = makePrisma();
   const service = new InformationRequestsService(state.prisma, {
-    sendInformationRequest: async () => undefined,
+    enqueue: async () => ({ id: "job-1" }),
   });
   await service.createForAdmin("MC-2027-001", requestInput(), "reviewer");
 
@@ -218,7 +226,7 @@ test("saves a draft, submits it once, and rejects a duplicate submission", async
 test("expires an overdue request and prevents a response", async () => {
   const state = makePrisma();
   const service = new InformationRequestsService(state.prisma, {
-    sendInformationRequest: async () => undefined,
+    enqueue: async () => ({ id: "job-1" }),
   });
   const input = requestInput();
   await service.createForAdmin("MC-2027-001", input, "reviewer");
@@ -236,7 +244,7 @@ test("expires an overdue request and prevents a response", async () => {
 test("refuses a candidate request that belongs to another candidate", async () => {
   const state = makePrisma();
   const service = new InformationRequestsService(state.prisma, {
-    sendInformationRequest: async () => undefined,
+    enqueue: async () => ({ id: "job-1" }),
   });
   await service.createForAdmin("MC-2027-001", requestInput(), "reviewer");
 
@@ -244,4 +252,33 @@ test("refuses a candidate request that belongs to another candidate", async () =
     service.getForCandidate("candidate-2", "MC-2027-001", "request-1"),
     /introuvable|accès/i,
   );
+});
+
+test("queues a reminder and leaves its delivery pending for the worker", async () => {
+  const state = makePrisma();
+  const queued = [];
+  const service = new InformationRequestsService(state.prisma, {
+    enqueue: async (input) => {
+      queued.push(input);
+      return { id: "job-1" };
+    },
+  });
+  await service.createForAdmin("MC-2027-001", requestInput(), "reviewer");
+
+  const reminder = await service.remindForAdmin(
+    "MC-2027-001",
+    "request-1",
+    "reviewer",
+    "Merci de compléter votre réponse.",
+  );
+
+  assert.equal(reminder.status, "PENDING");
+  const reminderJob = queued.find(
+    (job) => job.templateKey === "information-reminder",
+  );
+  assert.match(
+    reminderJob.idempotencyKey,
+    /^information-request:request-1:reminder:reminder-/,
+  );
+  assert.equal(state.reminders[0].status, "PENDING");
 });
