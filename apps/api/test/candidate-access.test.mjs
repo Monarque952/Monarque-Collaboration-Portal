@@ -81,3 +81,40 @@ test("access-code requests audit the candidate access attempt", async () => {
   assert.equal(audits[0].candidateId, "candidate-1");
   assert.equal(audits[0].eventType, "CANDIDATE_ACCESS_CODE_REQUESTED");
 });
+
+test("SMTP failure does not turn an access-code request into a server error", async () => {
+  const audits = [];
+  const prisma = {
+    candidate: {
+      findFirst: async () => ({
+        id: "candidate-1",
+        reference: "MC-2026-ACCESS1",
+        email: "candidate@example.com",
+      }),
+    },
+    candidateAccessCode: { create: async () => ({ id: "code-1" }) },
+    auditEvent: { create: async ({ data }) => audits.push(data) },
+  };
+  const config = {
+    get: (key) => (key === "ACCESS_CODE_PEPPER" ? "test-pepper" : undefined),
+  };
+  const email = {
+    sendAccessCode: async () => {
+      throw new Error("SMTP unavailable");
+    },
+  };
+  const access = new CandidateAccessService(prisma, config, email);
+
+  const result = await access.requestCode(
+    "MC-2026-ACCESS1",
+    "candidate@example.com",
+  );
+
+  assert.deepEqual(result, { accepted: true });
+  assert.equal(
+    audits.find(
+      (audit) => audit.eventType === "CANDIDATE_ACCESS_CODE_DELIVERY_FAILED",
+    ).eventType,
+    "CANDIDATE_ACCESS_CODE_DELIVERY_FAILED",
+  );
+});

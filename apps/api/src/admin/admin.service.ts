@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { CandidateStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -11,6 +12,11 @@ import { GoogleDriveStorage } from "../storage/google-drive.storage";
 import { serializeCandidateFile } from "../files/candidate-file-serialization";
 import { AdminListDto } from "./dto/admin-list.dto";
 import { AdminRole } from "./admin.guard";
+import { NotificationOutboxService } from "../notifications/notification-outbox.service";
+import {
+  candidateStatusMessage,
+  isNotifiableCandidateStatus,
+} from "../notifications/notification-policy";
 import {
   getAllowedNextStatuses,
   getStatusTransitionRule,
@@ -22,6 +28,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly drive: GoogleDriveStorage,
+    @Optional() private readonly outbox?: NotificationOutboxService,
   ) {}
 
   async list(filters: AdminListDto) {
@@ -132,7 +139,7 @@ export class AdminService {
     }
 
     try {
-      return await this.prisma.$transaction(
+      const transition = await this.prisma.$transaction(
         async (tx) => {
           if (normalizedIdempotencyKey) {
             const previous = await tx.candidateStatusHistory.findUnique({
@@ -155,6 +162,8 @@ export class AdminService {
               return {
                 reference: previousCandidate.reference,
                 status: previous.toStatus,
+                candidateId: undefined,
+                candidateEmail: undefined,
                 updatedAt: previous.createdAt,
                 transitionId: previous.id,
                 idempotent: true,
@@ -164,7 +173,7 @@ export class AdminService {
 
           const candidate = await tx.candidate.findUnique({
             where: { reference },
-            select: { id: true, reference: true, status: true },
+            select: { id: true, reference: true, email: true, status: true },
           });
           if (!candidate)
             throw new NotFoundException("Candidature introuvable");
@@ -233,6 +242,8 @@ export class AdminService {
           }
           return {
             ...updatedCandidate,
+            candidateId: candidate.id,
+            candidateEmail: candidate.email,
             updatedAt: history.createdAt,
             transitionId: history.id,
             idempotent: false,
@@ -240,6 +251,44 @@ export class AdminService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+      if (
+        this.outbox &&
+        !transition.idempotent &&
+        isNotifiableCandidateStatus(status) &&
+        transition.candidateId &&
+        transition.candidateEmail
+      ) {
+        const message = candidateStatusMessage(status);
+        await this.outbox.enqueue({
+          idempotencyKey: `status:${transition.transitionId}`,
+          eventType: "CANDIDATE_STATUS_CHANGED",
+          candidateId: transition.candidateId,
+          recipient: transition.candidateEmail,
+          templateKey: "candidate-status",
+          payload: {
+            candidateReference: transition.reference,
+            status,
+            subject: message.subject,
+            body: message.body,
+            portalUrl: process.env.WEB_ORIGIN?.split(",")[0]?.trim()
+              ? `${process.env.WEB_ORIGIN!.split(",")[0]!.trim().replace(/\/$/, "")}/espace-candidat`
+              : undefined,
+          },
+        });
+        await this.prisma.auditEvent?.create({
+          data: {
+            candidateId: transition.candidateId,
+            eventType: "CANDIDATE_STATUS_NOTIFICATION_QUEUED",
+            metadata: { transitionId: transition.transitionId, status },
+          },
+        });
+      }
+      const {
+        candidateId: _candidateId,
+        candidateEmail: _candidateEmail,
+        ...publicTransition
+      } = transition;
+      return publicTransition;
     } catch (error) {
       const prismaError = error as { code?: string };
       if (prismaError.code === "P2034") {

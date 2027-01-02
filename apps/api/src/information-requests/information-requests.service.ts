@@ -5,8 +5,8 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { EmailSender } from "../access/email.sender";
 import { PrismaService } from "../prisma/prisma.service";
+import { NotificationOutboxService } from "../notifications/notification-outbox.service";
 import { CreateInformationRequestDto } from "./dto/create-information-request.dto";
 import { InformationResponseDto } from "./dto/information-response.dto";
 import {
@@ -101,7 +101,7 @@ function publicItem(item: InformationRequestItemRule) {
 export class InformationRequestsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly email: EmailSender,
+    private readonly outbox: NotificationOutboxService,
   ) {}
 
   async createForAdmin(
@@ -111,7 +111,7 @@ export class InformationRequestsService {
   ) {
     const candidate = await this.prisma.candidate.findUnique({
       where: { reference },
-      select: { id: true, email: true, status: true },
+      select: { id: true, reference: true, email: true, status: true },
     });
     if (!candidate) throw new NotFoundException("Candidature introuvable");
     if (["NOT_SELECTED", "WITHDRAWN", "ARCHIVED"].includes(candidate.status))
@@ -169,6 +169,23 @@ export class InformationRequestsService {
           }),
         },
       });
+      await this.outbox.enqueue(
+        {
+          idempotencyKey: `information-request:${created.id}:created`,
+          eventType: "INFORMATION_REQUEST_CREATED",
+          candidateId: candidate.id,
+          recipient: candidate.email,
+          templateKey: "information-request",
+          payload: {
+            candidateReference: candidate.reference,
+            requestId: created.id,
+            title,
+            candidateMessage,
+            dueAt: requestDueAt?.toISOString() ?? null,
+          },
+        },
+        tx,
+      );
       await tx.auditEvent.create({
         data: {
           candidateId: candidate.id,
@@ -221,56 +238,45 @@ export class InformationRequestsService {
       select: { email: true, reference: true },
     });
     if (!candidate) throw new NotFoundException("Candidature introuvable");
-    const reminder = await this.prisma.informationRequestReminder.create({
-      data: {
-        requestId: request.id,
-        sentBy,
-        recipient: candidate.email,
-        message: message?.trim() || null,
-        status: "PENDING",
-      },
+    const reminder = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.informationRequestReminder.create({
+        data: {
+          requestId: request.id,
+          sentBy,
+          recipient: candidate.email,
+          message: message?.trim() || null,
+          status: "PENDING",
+        },
+      });
+      await this.outbox.enqueue(
+        {
+          idempotencyKey: `information-request:${request.id}:reminder:${created.id}`,
+          eventType: "INFORMATION_REQUEST_REMINDER",
+          candidateId: request.candidateId,
+          recipient: candidate.email,
+          templateKey: "information-reminder",
+          payload: {
+            candidateReference: candidate.reference,
+            requestId: request.id,
+            informationReminderId: created.id,
+            title: request.title,
+            candidateMessage: request.candidateMessage,
+            dueAt: request.dueAt ? new Date(request.dueAt).toISOString() : null,
+            reminderMessage: message?.trim() || null,
+          },
+        },
+        tx,
+      );
+      await tx.auditEvent.create({
+        data: {
+          candidateId: request.candidateId,
+          eventType: "INFORMATION_REQUEST_REMINDER_QUEUED",
+          metadata: { requestId: request.id, reminderId: created.id },
+        },
+      });
+      return created;
     });
-    try {
-      await this.email.sendInformationRequest({
-        recipient: candidate.email,
-        candidateReference: candidate.reference,
-        title: request.title,
-        candidateMessage: request.candidateMessage,
-        dueAt: request.dueAt,
-        reminderMessage: message?.trim(),
-      });
-      await this.prisma.informationRequestReminder.update({
-        where: { id: reminder.id },
-        data: { status: "SENT", deliveredAt: new Date() },
-      });
-      await this.prisma.auditEvent.create({
-        data: {
-          candidateId: request.candidateId,
-          eventType: "INFORMATION_REQUEST_REMINDER_SENT",
-          metadata: { requestId: request.id, reminderId: reminder.id },
-        },
-      });
-      return { ...reminder, status: "SENT" };
-    } catch (error) {
-      await this.prisma.informationRequestReminder.update({
-        where: { id: reminder.id },
-        data: {
-          status: "FAILED",
-          errorMessage:
-            error instanceof Error
-              ? error.message.slice(0, 500)
-              : "Erreur SMTP",
-        },
-      });
-      await this.prisma.auditEvent.create({
-        data: {
-          candidateId: request.candidateId,
-          eventType: "INFORMATION_REQUEST_REMINDER_FAILED",
-          metadata: { requestId: request.id, reminderId: reminder.id },
-        },
-      });
-      return { ...reminder, status: "FAILED" };
-    }
+    return reminder;
   }
 
   async closeForAdmin(

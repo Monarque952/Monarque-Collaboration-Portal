@@ -41,6 +41,8 @@ export interface MessageEmail {
   body: string;
 }
 
+export type NotificationEmail = MessageEmail;
+
 export interface InformationRequestEmail {
   recipient: string;
   candidateReference: string;
@@ -181,6 +183,10 @@ export class EmailSender {
     });
   }
 
+  async sendNotification(message: NotificationEmail): Promise<void> {
+    await this.sendMessage(message);
+  }
+
   async sendInformationRequest(
     message: InformationRequestEmail,
   ): Promise<void> {
@@ -236,7 +242,7 @@ export class EmailSender {
     return this.transporter;
   }
 
-  private getInternalNotificationRecipients(): string[] {
+  getInternalNotificationRecipients(): string[] {
     return (this.config.get<string>("INTERNAL_NOTIFICATION_RECIPIENTS") ?? "")
       .split(",")
       .map((recipient) => recipient.trim().toLowerCase())

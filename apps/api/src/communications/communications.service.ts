@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { EmailSender } from "../access/email.sender";
+import { NotificationOutboxService } from "../notifications/notification-outbox.service";
 
 @Injectable()
 export class CommunicationsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly email: EmailSender,
+    private readonly outbox: NotificationOutboxService,
   ) {}
 
   async sendOfficialMessage(
@@ -20,60 +20,53 @@ export class CommunicationsService {
       select: { id: true, email: true },
     });
     if (!candidate) throw new NotFoundException("Candidature introuvable");
-    const message = await this.prisma.candidateMessage.create({
-      data: {
-        candidateId: candidate.id,
-        subject: subject.trim(),
-        body: body.trim(),
-        createdBy,
-        visibleToCandidate: true,
-      },
-    });
-    const delivery = await this.prisma.communicationDelivery.create({
-      data: {
-        messageId: message.id,
-        recipient: candidate.email,
-        status: "PENDING",
-        attemptedAt: new Date(),
-      },
-    });
-    let deliveryStatus = "FAILED";
-    try {
-      await this.email.sendMessage({
-        recipient: candidate.email,
-        subject: message.subject,
-        body: message.body,
-      });
-      await this.prisma.communicationDelivery.update({
-        where: { id: delivery.id },
-        data: { status: "SENT", deliveredAt: new Date() },
-      });
-      deliveryStatus = "SENT";
-    } catch (error) {
-      await this.prisma.communicationDelivery.update({
-        where: { id: delivery.id },
+    const message = await this.prisma.$transaction(async (tx) => {
+      const createdMessage = await tx.candidateMessage.create({
         data: {
-          status: "FAILED",
-          errorMessage:
-            error instanceof Error
-              ? error.message.slice(0, 500)
-              : "Unknown error",
+          candidateId: candidate.id,
+          subject: subject.trim(),
+          body: body.trim(),
+          createdBy,
+          visibleToCandidate: true,
         },
       });
-    }
-    await this.prisma.auditEvent.create({
-      data: {
-        candidateId: candidate.id,
-        eventType:
-          deliveryStatus === "SENT"
-            ? "CANDIDATE_MESSAGE_SENT"
-            : "CANDIDATE_MESSAGE_DELIVERY_FAILED",
-        metadata: {
-          messageId: message.id,
-          deliveryId: delivery.id,
-          deliveryStatus,
+      const delivery = await tx.communicationDelivery.create({
+        data: {
+          messageId: createdMessage.id,
+          recipient: candidate.email,
+          status: "PENDING",
+          attemptedAt: new Date(),
         },
-      },
+      });
+      await this.outbox.enqueue(
+        {
+          idempotencyKey: `message:${createdMessage.id}`,
+          eventType: "CANDIDATE_MESSAGE_CREATED",
+          candidateId: candidate.id,
+          recipient: candidate.email,
+          templateKey: "official-message",
+          payload: {
+            messageId: createdMessage.id,
+            deliveryId: delivery.id,
+            candidateReference: reference,
+            subject: createdMessage.subject,
+            body: createdMessage.body,
+          },
+        },
+        tx,
+      );
+      await tx.auditEvent.create({
+        data: {
+          candidateId: candidate.id,
+          eventType: "CANDIDATE_MESSAGE_QUEUED",
+          metadata: {
+            messageId: createdMessage.id,
+            deliveryId: delivery.id,
+            deliveryStatus: "PENDING",
+          },
+        },
+      });
+      return createdMessage;
     });
     return message;
   }

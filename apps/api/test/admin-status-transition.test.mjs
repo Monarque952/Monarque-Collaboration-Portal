@@ -18,12 +18,14 @@ function makePrisma({
           return {
             id: "candidate-1",
             reference: "MC-2027-001",
+            email: "candidate@example.com",
             status: currentStatus,
             updatedAt: new Date(),
           };
         return {
           id: "candidate-1",
           reference: "MC-2027-001",
+          email: "candidate@example.com",
           status: currentStatus,
           updatedAt: new Date(),
         };
@@ -141,6 +143,34 @@ test("writes the rule version, role and idempotency key with a transition", asyn
   assert.equal(prisma.writes[1][1].ruleVersion, "phase-1.v1");
   assert.equal(prisma.writes[1][1].idempotencyKey, "transition-001");
   assert.equal(prisma.writes[2][1].metadata.ruleVersion, "phase-1.v1");
+});
+
+test("queues a candidate notification only for a notifiable status", async () => {
+  const prisma = makePrisma();
+  const queued = [];
+  const service = new AdminService(
+    prisma,
+    {},
+    {
+      enqueue: async (job) => {
+        queued.push(job);
+        return { id: "job-1" };
+      },
+    },
+  );
+
+  await service.updateStatus(
+    "MC-2027-001",
+    "SHORTLISTED",
+    "reviewer",
+    "REVIEWER",
+    "Profil à approfondir",
+  );
+
+  assert.equal(queued.length, 1);
+  assert.equal(queued[0].eventType, "CANDIDATE_STATUS_CHANGED");
+  assert.equal(queued[0].templateKey, "candidate-status");
+  assert.match(queued[0].idempotencyKey, /^status:history-1$/);
 });
 
 test("rejects a concurrent update when the candidate status changed", async () => {

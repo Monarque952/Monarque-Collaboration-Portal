@@ -44,12 +44,28 @@ export class CandidateAccessService {
       },
     });
 
-    await this.email.sendAccessCode({
-      recipient: candidate.email,
-      candidateReference: candidate.reference,
-      code,
-      expiresAt,
-    });
+    try {
+      await this.email.sendAccessCode({
+        recipient: candidate.email,
+        candidateReference: candidate.reference,
+        code,
+        expiresAt,
+      });
+    } catch (error) {
+      await this.prisma.auditEvent?.create({
+        data: {
+          candidateId: candidate.id,
+          eventType: "CANDIDATE_ACCESS_CODE_DELIVERY_FAILED",
+          metadata: {
+            channel: "EMAIL",
+            error:
+              error instanceof Error
+                ? error.message.slice(0, 200)
+                : "SMTP unavailable",
+          },
+        },
+      });
+    }
 
     await this.prisma.auditEvent?.create({
       data: {
