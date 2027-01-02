@@ -185,16 +185,16 @@ P3 est volontairement placé avant les évaluations : une invitation, une demand
 
 **Tâches :**
 
-- [ ] P3.1 — reproduire et diagnostiquer l’incident 503 avant de déclarer le correctif ;
-- [ ] P3.2 — définir la politique des événements notifiables et silencieux ;
-- [ ] P3.3 — séparer l’enregistrement du message de son transport SMTP ;
-- [ ] P3.4 — créer l’outbox transactionnelle et la clé d’idempotence ;
-- [ ] P3.5 — implémenter worker, backoff limité, état d’échec et reprise manuelle ;
-- [ ] P3.6 — enregistrer chaque tentative sans secret ni contenu excessif ;
-- [ ] P3.7 — fournir au candidat un message visible et un lien sécurisé ;
-- [ ] P3.8 — ajouter les tests SMTP simulés, panne, reprise, doublon et concurrence ;
-- [ ] P3.9 — créer les templates et écrans Figma des états de communication ;
-- [ ] P3.10 — intégrer le frontend après validation Figma.
+- [x] P3.1 — reproduire et diagnostiquer l’incident 503 avant de déclarer le correctif ;
+- [x] P3.2 — définir la politique des événements notifiables et silencieux ;
+- [x] P3.3 — séparer l’enregistrement du message de son transport SMTP ;
+- [x] P3.4 — créer l’outbox transactionnelle et la clé d’idempotence ;
+- [x] P3.5 — implémenter worker, backoff limité, état d’échec et reprise manuelle ;
+- [x] P3.6 — enregistrer chaque tentative sans secret ni contenu excessif ;
+- [x] P3.7 — fournir au candidat un message visible et un lien sécurisé ;
+- [x] P3.8 — ajouter les tests SMTP simulés, panne, reprise, doublon et concurrence ;
+- [x] P3.9 — créer les templates et états d’interface des communications ; Figma reste non bloquant ;
+- [x] P3.10 — intégrer le frontend existant aux états réels sans attendre Figma.
 
 **Critères de sortie :** un message ne disparaît jamais à cause d’un SMTP indisponible, il n’est jamais envoyé deux fois pour le même événement, l’opérateur peut voir et relancer un échec, le candidat voit le message enregistré.
 

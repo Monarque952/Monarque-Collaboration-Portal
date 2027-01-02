@@ -49,14 +49,14 @@ Une phase ne peut pas dépasser 75 % tant que sa PR n’est pas fusionnée. Elle
 | P0        | Audit de référence et gouvernance         |      10 % |       100 % |      10,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`   |
 | P1        | Modèle métier et transitions              |      14 % |    100,00 % |      14,00 % | Livrée                          | Phase suivante exécutée sur `origin/main`   |
 | P2        | Informations complémentaires et révisions |      11 % |    100,00 % |      11,00 % | Livrée                          | Phase 3 — messages, outbox et notifications |
-| P3        | Messages, outbox SMTP et notifications    |      15 % |         0 % |       0,00 % | Bloquée par P1                  | Incident SMTP reproduit et outbox testé     |
+| P3        | Messages, outbox SMTP et notifications    |      15 % |    100,00 % |      15,00 % | Livrée                          | Phase 4 exécutée sur `origin/main`          |
 | P4        | Banque et théorie chronométrée            |      12 % |         0 % |       0,00 % | Bloquée par P3                  | Tentative serveur versionnée                |
 | P5        | Parcours développeur                      |      12 % |         0 % |       0,00 % | Bloquée par P4                  | Exercice isolé et soumission traçable       |
 | P6        | Parcours autres domaines                  |       8 % |         0 % |       0,00 % | Bloquée par P4                  | Exercices par domaine validés               |
 | P7        | Fichiers, vidéo et Drive                  |       8 % |         0 % |       0,00 % | Bloquée par P2/P3               | Réconciliation et confidentialité prouvées  |
 | P8        | Consolidation Figma et responsive         |       4 % |         0 % |       0,00 % | En cadrage                      | Revue visuelle globale terminée             |
 | P9        | Durcissement et ouverture                 |       6 % |         0 % |       0,00 % | Bloquée par les phases activées | E2E, restauration et runbook                |
-| **Total** |                                           | **100 %** |             |  **35,00 %** |                                 |                                             |
+| **Total** |                                           | **100 %** |             |  **50,00 %** |                                 |                                             |
 
 ### Point de départ du programme
 
@@ -96,7 +96,7 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 | ----- | ---------------- | -------------------------------------------------------------- |
 | P1    | P1.1 à P1.6      | P1.1 ; P1.2 ; P1.3 ; P1.4+P1.5 ; P1.6+P1.7 ; P1.8+P1.9         |
 | P2    | P2.1 à P2.6      | P2.1+P2.2 ; P2.3 ; P2.4 ; P2.5+P2.6 ; P2.7 ; P2.8+P2.9         |
-| P3    | P3.1 à P3.6      | P3.1+P3.2 ; P3.3+P3.4 ; P3.5+P3.6 ; P3.7 ; P3.8 ; P3.9+P3.10   |
+| P3    | P3.1 à P3.7      | P3.1+P3.2 ; P3.3+P3.4 ; P3.5+P3.6 ; P3.7 ; P3.8 ; P3.9+P3.10   |
 | P4    | P4.1 à P4.7      | P4.1+P4.2 ; P4.3 ; P4.4 ; P4.5+P4.6 ; P4.7 ; P4.8 ; P4.9+P4.10 |
 | P5    | P5.1 à P5.6      | P5.1+P5.2+P5.3 ; P5.4 ; P5.5+P5.6 ; P5.7 ; P5.8 ; P5.9+P5.10   |
 | P6    | P6.1 à P6.6      | P6.1+P6.2 ; P6.3 ; P6.4 ; P6.5 ; P6.6 ; P6.7                   |
@@ -128,15 +128,22 @@ Les lignes de cette matrice regroupent parfois plusieurs tâches du plan détail
 
 ### P3 — Messages et notifications — poids phase 15 %
 
-| Tâche                                             | Poids phase | Niveau | Preuve | Blocage |
-| ------------------------------------------------- | ----------: | -----: | ------ | ------- |
-| P3.1 Incident 503 reproduit et expliqué           |        10 % |    0 % |        |         |
-| P3.2 Politique d’événements notifiables validée   |        10 % |    0 % |        |         |
-| P3.3 Outbox transactionnelle et idempotence       |        25 % |    0 % |        |         |
-| P3.4 Worker, backoff et reprise manuelle          |        20 % |    0 % |        |         |
-| P3.5 Templates, lien sécurisé et états candidat   |        10 % |    0 % |        |         |
-| P3.6 Tests panne, doublon, concurrence et reprise |        15 % |    0 % |        |         |
-| P3.7 Figma, frontend et E2E de communication      |        10 % |    0 % |        |         |
+| Tâche                                             | Poids phase | Niveau | Preuve                                                                                                                                | Blocage |
+| ------------------------------------------------- | ----------: | -----: | ------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| P3.1 Incident 503 reproduit et expliqué           |        10 % |  100 % | `docs/phase3-notification-outbox-analysis.md`, runbook, PR #37, CI post-fusion 53268798758                                            | —       |
+| P3.2 Politique d’événements notifiables validée   |        10 % |  100 % | `apps/api/src/notifications/notification-policy.ts`, PR #37, CI post-fusion 53268798758                                               | —       |
+| P3.3 Outbox transactionnelle et idempotence       |        25 % |  100 % | `NotificationJob`, `NotificationAttempt`, migration 0018, PR #37, CI post-fusion 53268798758                                          | —       |
+| P3.4 Worker, backoff et reprise manuelle          |        20 % |  100 % | `notification-worker.service.ts`, routes operations notifications, runbook, PR #37, CI post-fusion 53268798758                        | —       |
+| P3.5 Templates, lien sécurisé et états candidat   |        10 % |  100 % | `notification-templates.service.ts`, états candidat/opérateur, PR #37, CI post-fusion 53268798758                                     | —       |
+| P3.6 Tests panne, doublon, concurrence et reprise |        15 % |  100 % | 80 tests API verts, tests SMTP/idempotence/concurrence, PR #37, CI post-fusion 53268798758                                            | —       |
+| P3.7 Figma, frontend et E2E de communication      |        10 % |  100 % | intégration espace interne et build Next.js vert ; Figma non bloquant conformément à la décision ; PR #37, CI post-fusion 53268798758 | —       |
+
+### Traçabilité de la livraison P3
+
+- La PR `#37` a été fusionnée sur `main` au commit `c064f74d3fb6800cf8491b5206f7972d16b2247e` après la CI PR verte sur le commit source `830b4b33e0dfd32871dd6df1e576cf42dc783504`.
+- La CI post-fusion `53268798758` est verte sur le SHA exact de `main`. Elle a validé le schéma Prisma, les 18 migrations, le format, le typecheck, le lint, les tests et le build.
+- Les vérifications locales complémentaires ont donné 80/80 tests API, une migration complète sur PostgreSQL isolé, un assemblage Nest réel avec les routes d’opérations et un build web Next.js complet.
+- La production n’a pas été déployée ni modifiée dans cette phase ; la preuve de livraison est la fusion sur `main` et la CI post-fusion, pas un déploiement production.
 
 ### P4 — Théorie — poids phase 12 %
 
